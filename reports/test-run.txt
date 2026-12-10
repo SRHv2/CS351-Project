@@ -1,0 +1,115 @@
+﻿python : test_batch_errors (tests.test_api.FastApiChecks.test_batch_errors) ... skipped 'Requires FastAPI and httpx'
+At line:16 char:1
++ python -m scripts.check 2>&1 | Out-File -Encoding utf8 reports/test-r ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (test_batch_erro...tAPI and httpx':String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+test_missing_model (tests.test_api.FastApiChecks.test_missing_model) ... skipped 'Requires FastAPI and httpx'
+test_routes_and_json (tests.test_api.FastApiChecks.test_routes_and_json) ... skipped 'Requires FastAPI and httpx'
+test_schedule_roundtrip (tests.test_api.FastApiChecks.test_schedule_roundtrip) ... skipped 'Requires FastAPI and httpx'
+test_ambiguous_duplicate_hour_quarantined (tests.test_data.DataChecks.test_ambiguous_duplicate_hour_quarantined) ... ok
+test_future_mutation_preserves_origin (tests.test_data.DataChecks.test_future_mutation_preserves_origin) ... ok
+test_gap_propagates (tests.test_data.DataChecks.test_gap_propagates) ... ok
+test_irregular_timestamp_quarantined (tests.test_data.DataChecks.test_irregular_timestamp_quarantined) ... ok
+test_missing_and_nonfinite (tests.test_data.DataChecks.test_missing_and_nonfinite) ... ok
+test_pairs_sorted_and_averaged (tests.test_data.DataChecks.test_pairs_sorted_and_averaged) ... ok
+test_partition_purging (tests.test_data.DataChecks.test_partition_purging) ... ok
+test_scaler_is_frozen (tests.test_data.DataChecks.test_scaler_is_frozen) ... ok
+test_schema (tests.test_data.DataChecks.test_schema) ... ok
+test_signed_measurement (tests.test_data.DataChecks.test_signed_measurement) ... ok
+test_apriori_support_confidence_lift 
+(tests.test_http_and_analytics.ExplorationChecks.test_apriori_support_confidence_lift) ... ok
+test_pca_and_centroids (tests.test_http_and_analytics.ExplorationChecks.test_pca_and_centroids) ... ok
+test_wire_requests (tests.test_http_and_analytics.HttpReplayChecks.test_wire_requests) ... 127.0.0.1 - - [04/Dec/2026 
+20:50:37] "GET / HTTP/1.0" 200 -
+127.0.0.1 - - [04/Dec/2026 20:50:37] "POST /schedule HTTP/1.0" 200 -
+127.0.0.1 - - [04/Dec/2026 20:50:37] "POST /schedule HTTP/1.0" 422 -
+127.0.0.1 - - [04/Dec/2026 20:50:37] "GET /missing HTTP/1.0" 404 -
+ok
+test_drift (tests.test_models.ModelChecks.test_drift) ... ok
+test_gate_detects_regression (tests.test_models.ModelChecks.test_gate_detects_regression) ... ok
+test_kmeans (tests.test_models.ModelChecks.test_kmeans) ... ok
+test_random_forest_learns_signal (tests.test_models.ModelChecks.test_random_forest_learns_signal) ... ok
+test_rejected_or_corrupt_release_preserves_active 
+(tests.test_models.ModelChecks.test_rejected_or_corrupt_release_preserves_active) ... ok
+test_ridge_multioutput_serialization (tests.test_models.ModelChecks.test_ridge_multioutput_serialization) ... ok
+test_softmax_probabilities (tests.test_models.ModelChecks.test_softmax_probabilities) ... ok
+test_fractional_last_hour (tests.test_recommendation.ScheduleChecks.test_fractional_last_hour) ... ok
+test_full_horizon (tests.test_recommendation.ScheduleChecks.test_full_horizon) ... ok
+test_max_duration_and_invalid (tests.test_recommendation.ScheduleChecks.test_max_duration_and_invalid) ... ok
+test_realized_loss_and_oracle (tests.test_recommendation.ScheduleChecks.test_realized_loss_and_oracle) ... ok
+test_tiebreak_zero_emissions (tests.test_recommendation.ScheduleChecks.test_tiebreak_zero_emissions) ... ok
+test_analogs_prior_to_target (tests.test_service.InferenceChecks.test_analogs_prior_to_target) ... ok
+test_csv_success_and_errors (tests.test_service.InferenceChecks.test_csv_success_and_errors) ... ok
+test_forecast_and_previous_day_alignment (tests.test_service.InferenceChecks.test_forecast_and_previous_day_alignment) 
+... ok
+test_numeric_features (tests.test_service.InferenceChecks.test_numeric_features) ... ok
+test_offline_http_schedule (tests.test_service.InferenceChecks.test_offline_http_schedule) ... ERROR
+test_outage_is_labeled (tests.test_service.InferenceChecks.test_outage_is_labeled) ... ok
+test_stale_history_is_labeled (tests.test_service.InferenceChecks.test_stale_history_is_labeled) ... ok
+
+======================================================================
+ERROR: test_offline_http_schedule (tests.test_service.InferenceChecks.test_offline_http_schedule)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\huzai\AppData\Local\Programs\Python\Python314\Lib\urllib\request.py", line 1320, in do_open
+    h.request(req.get_method(), req.selector, req.data, headers,
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+              encode_chunked=req.has_header('Transfer-encoding'))
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\huzai\AppData\Local\Programs\Python\Python314\Lib\http\client.py", line 1386, in request
+    self._send_request(method, url, body, headers, encode_chunked)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\huzai\AppData\Local\Programs\Python\Python314\Lib\http\client.py", line 1432, in _send_request
+    self.endheaders(body, encode_chunked=encode_chunked)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\huzai\AppData\Local\Programs\Python\Python314\Lib\http\client.py", line 1381, in endheaders
+    self._send_output(message_body, encode_chunked=encode_chunked)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\huzai\AppData\Local\Programs\Python\Python314\Lib\http\client.py", line 1141, in _send_output
+    self.send(msg)
+    ~~~~~~~~~^^^^^
+  File "C:\Users\huzai\AppData\Local\Programs\Python\Python314\Lib\http\client.py", line 1085, in send
+    self.connect()
+    ~~~~~~~~~~~~^^
+  File "C:\Users\huzai\AppData\Local\Programs\Python\Python314\Lib\http\client.py", line 1051, in connect
+    self.sock = self._create_connection(
+                ~~~~~~~~~~~~~~~~~~~~~~~^
+        (self.host,self.port), self.timeout, self.source_address)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\huzai\AppData\Local\Programs\Python\Python314\Lib\socket.py", line 874, in create_connection
+    raise exceptions[0]
+  File "C:\Users\huzai\AppData\Local\Programs\Python\Python314\Lib\socket.py", line 859, in create_connection
+    sock.connect(sa)
+    ~~~~~~~~~~~~^^^^
+PermissionError: [WinError 10013] An attempt was made to access a socket in a way forbidden by its access permissions
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "D:\ai\GridShift-AI\tests\test_service.py", line 78, in test_offline_http_schedule
+    with urlopen(url, timeout=5) as res:
+         ~~~~~~~^^^^^^^^^^^^^^^^
+  File "C:\Users\huzai\AppData\Local\Programs\Python\Python314\Lib\urllib\request.py", line 187, in urlopen
+    return opener.open(url, data, timeout)
+           ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\huzai\AppData\Local\Programs\Python\Python314\Lib\urllib\request.py", line 487, in open
+    response = self._open(req, data)
+  File "C:\Users\huzai\AppData\Local\Programs\Python\Python314\Lib\urllib\request.py", line 504, in _open
+    result = self._call_chain(self.handle_open, protocol, protocol +
+                              '_open', req)
+  File "C:\Users\huzai\AppData\Local\Programs\Python\Python314\Lib\urllib\request.py", line 464, in _call_chain
+    result = func(*args)
+  File "C:\Users\huzai\AppData\Local\Programs\Python\Python314\Lib\urllib\request.py", line 1349, in http_open
+    return self.do_open(http.client.HTTPConnection, req)
+           ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\huzai\AppData\Local\Programs\Python\Python314\Lib\urllib\request.py", line 1323, in do_open
+    raise URLError(err)
+urllib.error.URLError: <urlopen error [WinError 10013] An attempt was made to access a socket in a way forbidden by 
+its access permissions>
+
+----------------------------------------------------------------------
+Ran 36 tests in 1.276s
+
+FAILED (errors=1, skipped=4)

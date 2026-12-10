@@ -1,0 +1,37 @@
+{
+  "version": "20261204T153633Z-e4cf6209",
+  "trained_at": "2026-12-04T15:36:33.515681+00:00",
+  "dataset_sha256": "b2692858a0355d518094d8d1faae1a13cd9d10f81348ac81f33885b1b6eaa47d",
+  "seed": 351,
+  "python": "3.14.7",
+  "numpy": "2.5.4",
+  "checks": {
+    "classification_baseline": true,
+    "regression_baseline": true,
+    "forecast_baseline": true,
+    "forecast_shape": true,
+    "finite": true,
+    "probabilities": true,
+    "scheduler": true
+  },
+  "selected": {
+    "classification": "Random forest",
+    "regression": "Ridge alpha=1",
+    "forecast": "Direct Ridge alpha=5"
+  },
+  "validation_scores": {
+    "classification": 0.9149978576203833,
+    "regression": 5.463873737106645,
+    "forecast": 27.557233712823212
+  },
+  "files": {
+    "analogs.npz": "65bb1e4a6b8ce81900f6183bcd12d38f245279e92648942881df76fea9255c41",
+    "analytics.json": "baf8bc80e4c1e766fc2e97e40f20fa1f9082debc21096c0b2486bdabf65a51d8",
+    "audit.json": "886ef1b574841e3cb9fadda245d41be909cd72557b684f8bb79d22a03ebea653",
+    "backtest.csv": "12cb9a4f15fe77ed8b7a99825d8eaefdafa34f2bc8c846807afc9d3aa2c08ebd",
+    "experiments.csv": "f28b2189da85dc70d0acbcae609a908f36a1cb610d7109da3a1624385993eefa",
+    "history.npz": "2e128d6c3e742f16e625ad78d97e79b3c6748e8d2ef249875fdba1660ec039bc",
+    "metrics.json": "f8570f6edad00aa69fbc536622d7fd81a3cde7de28d3f52199db8e4894e0ac42",
+    "models.json": "bb69452e5b5948359951424ddefdf116f3f3d301c4bf7230935918023ae96b7d"
+  }
+}

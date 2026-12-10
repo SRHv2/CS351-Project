@@ -1,0 +1,14 @@
+.venv*/
+.env
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+data/raw/*.csv
+data/processed/
+data/cache/
+.prefect/
+reports/junit.xml
+reports/local-*.log
+# Academic PDFs kept out of the repository (submitted separately)
+*.pdf

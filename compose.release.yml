@@ -1,0 +1,24 @@
+name: gridshift-release
+services:
+  api:
+    image: ${GRIDSHIFT_IMAGE:?Provide the approved image digest}
+    ports: ["127.0.0.1:8000:8000"]
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://localhost:8000/health',timeout=4)"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+  dashboard:
+    image: ${GRIDSHIFT_IMAGE:?Provide the approved image digest}
+    command: ["python","-m","streamlit","run","dashboard/app.py","--server.address=0.0.0.0","--browser.gatherUsageStats=false"]
+    environment:
+      GRIDSHIFT_API: http://api:8000
+    ports: ["127.0.0.1:8501:8501"]
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://localhost:8501/_stcore/health',timeout=4)"]
+      interval: 5s
+      timeout: 5s
+      retries: 20

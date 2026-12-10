@@ -1,0 +1,18 @@
+{
+  "success": {
+    "state": "success",
+    "runner": "Prefect",
+    "message": "20261206T181202Z-ca54e4f3",
+    "flow_run_id": "b5a99e53-96e1-4e27-9a30-7b933f9eeb15",
+    "timestamp": "2026-12-06T18:12:06.257603+00:00"
+  },
+  "failure": {
+    "state": "failure",
+    "runner": "Prefect",
+    "message": "ValueError",
+    "flow_run_id": "e16371e6-64bb-4133-8f4f-9becd4ad008e",
+    "timestamp": "2026-12-06T18:12:06.792830+00:00"
+  },
+  "acquisition_attempts": 3,
+  "project_pointer_preserved": true
+}

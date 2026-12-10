@@ -1,0 +1,503 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>GridShift AI · Historical replay</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --navy: #132f3e;
+        --teal: #087a76;
+        --line: #ccdadb;
+        --pale: #eaf3ee;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #f7faf8;
+        color: var(--navy);
+        font:
+          16px/1.5 "Inter",
+          "Segoe UI",
+          sans-serif;
+      }
+      header {
+        background: var(--navy);
+        color: white;
+        padding: 16px max(5%, calc((100% - 1120px) / 2));
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 15px;
+      }
+      header strong {
+        font-size: 22px;
+        white-space: nowrap;
+        letter-spacing: -0.5px;
+      }
+      header span {
+        color: #b4e8cd;
+        font-size: 14px;
+      }
+      main {
+        max-width: 1160px;
+        margin: auto;
+        padding: 35px 20px;
+      }
+      h1 {
+        font-size: clamp(32px, 5vw, 54px);
+        letter-spacing: -2px;
+        line-height: 1.06;
+        margin: 8px 0 12px;
+      }
+      h2 {
+        font-size: 23px;
+        letter-spacing: -0.6px;
+        margin: 0 0 12px;
+      }
+      p {
+        margin: 5px 0 16px;
+      }
+      .muted,
+      small {
+        color: #506b75;
+      }
+      .stats,
+      .body,
+      .inputs {
+        display: grid;
+        gap: 16px;
+      }
+      .stats {
+        grid-template-columns: repeat(3, 1fr);
+        margin: 26px 0;
+      }
+      .stats article,
+      section {
+        padding: 20px 22px;
+        background: white;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+      }
+      .stats article strong {
+        display: block;
+        font-size: 30px;
+        letter-spacing: -1px;
+      }
+      .body {
+        grid-template-columns: 1.2fr 1fr;
+      }
+      .stack {
+        display: grid;
+        align-content: start;
+        gap: 16px;
+      }
+      .inputs {
+        grid-template-columns: 1fr 1fr;
+      }
+      input,
+      select {
+        width: 100%;
+        padding: 9px;
+        border: 1px solid #aabecc;
+        border-radius: 5px;
+        background: white;
+        color: var(--navy);
+        font: inherit;
+      }
+      label {
+        font-size: 14px;
+        font-weight: 600;
+      }
+      button {
+        font: 600 16px inherit;
+        border: 0;
+        border-radius: 6px;
+        background: var(--teal);
+        color: white;
+        padding: 13px 20px;
+        cursor: pointer;
+        margin: 15px 0 4px;
+      }
+      .answer {
+        padding: 14px;
+        background: var(--pale);
+        border-left: 3px solid var(--teal);
+        margin-top: 14px;
+      }
+      .answer strong {
+        font-size: 21px;
+      }
+      canvas {
+        width: 100%;
+        height: 166px;
+        display: block;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 8px 4px;
+        border-bottom: 1px solid var(--line);
+      }
+      footer {
+        margin: 22px 0;
+        color: #506b75;
+        font-size: 13px;
+      }
+      @media (max-width: 760px) {
+        .body {
+          grid-template-columns: 1fr;
+        }
+        .stats {
+          gap: 6px;
+        }
+        .stats article {
+          padding: 11px;
+        }
+        .stats article strong {
+          font-size: 23px;
+        }
+        main {
+          padding: 18px 12px;
+        }
+        header {
+          padding: 13px;
+        }
+        .stats article small {
+          font-size: 11px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <strong>GridShift AI</strong
+      ><span>Great Britain · Historical replay</span>
+    </header>
+    <main>
+      <h1>Carbon-aware scheduling</h1>
+      <p class="muted" id="when">Loading accepted model…</p>
+      <div class="stats">
+        <article>
+          <small>Last observed intensity</small><strong id="intensity">–</strong
+          ><small>gCO₂/kWh</small>
+        </article>
+        <article>
+          <small>Renewable generation</small><strong id="renewable">–</strong
+          ><small>share of generation</small>
+        </article>
+        <article>
+          <small>Forecast horizon</small><strong>24 h</strong
+          ><small id="model"></small>
+        </article>
+      </div>
+      <div class="body">
+        <div class="stack">
+          <section>
+            <h2>24-hour carbon forecast</h2>
+            <canvas
+              id="curve"
+              aria-label="Project forecast in grams of carbon dioxide per kilowatt-hour"
+            ></canvas>
+          </section>
+          <section>
+            <h2>Previous seven days</h2>
+            <canvas
+              id="past"
+              aria-label="Observed grid carbon intensity over seven days"
+            ></canvas>
+          </section>
+          <section>
+            <h2>Held-out performance</h2>
+            <table>
+              <thead>
+                <tr>
+                  <th>Task</th>
+                  <th>Selected model</th>
+                  <th>Score</th>
+                </tr>
+              </thead>
+              <tbody id="scores"></tbody>
+            </table>
+            <p id="backtest" class="muted"></p>
+          </section>
+        </div>
+        <section style="align-self: start">
+          <h2>Schedule a workload</h2>
+          <p class="muted">
+            Choose a continuous run within the forecast. All times are UTC.
+          </p>
+          <form id="form">
+            <div class="inputs">
+              <label
+                >Energy (kWh)<input
+                  type="number"
+                  id="energy"
+                  min=".01"
+                  step="any"
+                  value="12"
+                  required /></label
+              ><label
+                >Power (kW)<input
+                  type="number"
+                  id="power"
+                  min=".01"
+                  step="any"
+                  value="4"
+                  required /></label
+              ><label>Earliest start<select id="start"></select></label
+              ><label>Finish by<select id="end"></select></label>
+            </div>
+            <button>Find lowest-carbon window</button>
+          </form>
+          <div id="result" aria-live="polite"></div>
+        </section>
+      </div>
+      <footer id="version"></footer>
+    </main>
+    <script id="archived-data" type="application/json">{"forecast": {"origin": "2025-12-31T00:00:00+00:00", "source": "Historical replay", "fallback_reason": null, "model": "Direct Ridge alpha=5", "version": "20261204T153633Z-e4cf6209", "unit": "gCO2/kWh", "intervals": [{"start": "2025-12-31T00:00:00+00:00", "intensity": 135.66495576626582}, {"start": "2025-12-31T01:00:00+00:00", "intensity": 134.984506738142}, {"start": "2025-12-31T02:00:00+00:00", "intensity": 131.84844736065483}, {"start": "2025-12-31T03:00:00+00:00", "intensity": 129.9071936631109}, {"start": "2025-12-31T04:00:00+00:00", "intensity": 134.44642331224952}, {"start": "2025-12-31T05:00:00+00:00", "intensity": 148.51504350195592}, {"start": "2025-12-31T06:00:00+00:00", "intensity": 174.49824056842954}, {"start": "2025-12-31T07:00:00+00:00", "intensity": 189.25990524457842}, {"start": "2025-12-31T08:00:00+00:00", "intensity": 188.0044191038532}, {"start": "2025-12-31T09:00:00+00:00", "intensity": 183.78677680206454}, {"start": "2025-12-31T10:00:00+00:00", "intensity": 178.72554959903064}, {"start": "2025-12-31T11:00:00+00:00", "intensity": 178.09003861272382}, {"start": "2025-12-31T12:00:00+00:00", "intensity": 182.26384871047344}, {"start": "2025-12-31T13:00:00+00:00", "intensity": 187.70283307311203}, {"start": "2025-12-31T14:00:00+00:00", "intensity": 192.81896620216858}, {"start": "2025-12-31T15:00:00+00:00", "intensity": 200.58635546116187}, {"start": "2025-12-31T16:00:00+00:00", "intensity": 206.72759854437078}, {"start": "2025-12-31T17:00:00+00:00", "intensity": 209.30712428624122}, {"start": "2025-12-31T18:00:00+00:00", "intensity": 208.81696665934902}, {"start": "2025-12-31T19:00:00+00:00", "intensity": 203.4937481981721}, {"start": "2025-12-31T20:00:00+00:00", "intensity": 194.11984696491817}, {"start": "2025-12-31T21:00:00+00:00", "intensity": 177.50936150325555}, {"start": "2025-12-31T22:00:00+00:00", "intensity": 159.07862254283805}, {"start": "2025-12-31T23:00:00+00:00", "intensity": 141.0977611340942}]}, "current": {"interval_start": "2025-12-30T23:00:00+00:00", "interval_end": "2025-12-31T00:00:00+00:00", "source": "Historical replay", "fallback_reason": null, "intensity": 142.5, "renewable_share": 28.950000000000003, "mix": {"GAS": 23.15, "COAL": 0.0, "NUCLEAR": 13.2, "WIND": 24.55, "WIND_EMB": 3.25, "HYDRO": 1.2, "IMPORTS": 23.6, "BIOMASS": 10.0, "OTHER": 1.05, "SOLAR": 0.0, "STORAGE": 0.0}, "age_hours": 8127.92}, "history": [{"start": "2025-12-24T00:00:00+00:00", "intensity": 71.0, "renewable_share": 51.099999999999994}, {"start": "2025-12-24T01:00:00+00:00", "intensity": 66.5, "renewable_share": 52.7}, {"start": "2025-12-24T02:00:00+00:00", "intensity": 65.5, "renewable_share": 54.05}, {"start": "2025-12-24T03:00:00+00:00", "intensity": 61.0, "renewable_share": 54.25}, {"start": "2025-12-24T04:00:00+00:00", "intensity": 61.5, "renewable_share": 55.2}, {"start": "2025-12-24T05:00:00+00:00", "intensity": 57.5, "renewable_share": 56.15}, {"start": "2025-12-24T06:00:00+00:00", "intensity": 62.5, "renewable_share": 55.0}, {"start": "2025-12-24T07:00:00+00:00", "intensity": 73.0, "renewable_share": 49.85}, {"start": "2025-12-24T08:00:00+00:00", "intensity": 97.0, "renewable_share": 44.75}, {"start": "2025-12-24T09:00:00+00:00", "intensity": 110.0, "renewable_share": 43.75}, {"start": "2025-12-24T10:00:00+00:00", "intensity": 110.0, "renewable_share": 45.150000000000006}, {"start": "2025-12-24T11:00:00+00:00", "intensity": 114.5, "renewable_share": 44.55}, {"start": "2025-12-24T12:00:00+00:00", "intensity": 117.0, "renewable_share": 43.9}, {"start": "2025-12-24T13:00:00+00:00", "intensity": 124.5, "renewable_share": 40.8}, {"start": "2025-12-24T14:00:00+00:00", "intensity": 128.0, "renewable_share": 38.25}, {"start": "2025-12-24T15:00:00+00:00", "intensity": 127.0, "renewable_share": 38.85}, {"start": "2025-12-24T16:00:00+00:00", "intensity": 129.0, "renewable_share": 39.35}, {"start": "2025-12-24T17:00:00+00:00", "intensity": 130.5, "renewable_share": 38.95}, {"start": "2025-12-24T18:00:00+00:00", "intensity": 129.0, "renewable_share": 38.9}, {"start": "2025-12-24T19:00:00+00:00", "intensity": 124.0, "renewable_share": 39.8}, {"start": "2025-12-24T20:00:00+00:00", "intensity": 117.0, "renewable_share": 39.650000000000006}, {"start": "2025-12-24T21:00:00+00:00", "intensity": 100.5, "renewable_share": 42.3}, {"start": "2025-12-24T22:00:00+00:00", "intensity": 80.0, "renewable_share": 46.15}, {"start": "2025-12-24T23:00:00+00:00", "intensity": 74.0, "renewable_share": 47.2}, {"start": "2025-12-25T00:00:00+00:00", "intensity": 99.5, "renewable_share": 46.8}, {"start": "2025-12-25T01:00:00+00:00", "intensity": 91.5, "renewable_share": 47.8}, {"start": "2025-12-25T02:00:00+00:00", "intensity": 86.5, "renewable_share": 50.5}, {"start": "2025-12-25T03:00:00+00:00", "intensity": 80.0, "renewable_share": 52.6}, {"start": "2025-12-25T04:00:00+00:00", "intensity": 72.0, "renewable_share": 54.599999999999994}, {"start": "2025-12-25T05:00:00+00:00", "intensity": 78.0, "renewable_share": 55.849999999999994}, {"start": "2025-12-25T06:00:00+00:00", "intensity": 80.0, "renewable_share": 53.75}, {"start": "2025-12-25T07:00:00+00:00", "intensity": 81.5, "renewable_share": 53.05}, {"start": "2025-12-25T08:00:00+00:00", "intensity": 97.0, "renewable_share": 49.05}, {"start": "2025-12-25T09:00:00+00:00", "intensity": 102.0, "renewable_share": 50.15}, {"start": "2025-12-25T10:00:00+00:00", "intensity": 94.5, "renewable_share": 53.900000000000006}, {"start": "2025-12-25T11:00:00+00:00", "intensity": 92.0, "renewable_share": 55.599999999999994}, {"start": "2025-12-25T12:00:00+00:00", "intensity": 96.0, "renewable_share": 55.2}, {"start": "2025-12-25T13:00:00+00:00", "intensity": 102.0, "renewable_share": 53.7}, {"start": "2025-12-25T14:00:00+00:00", "intensity": 105.5, "renewable_share": 51.15}, {"start": "2025-12-25T15:00:00+00:00", "intensity": 100.0, "renewable_share": 49.7}, {"start": "2025-12-25T16:00:00+00:00", "intensity": 101.5, "renewable_share": 50.5}, {"start": "2025-12-25T17:00:00+00:00", "intensity": 104.5, "renewable_share": 51.7}, {"start": "2025-12-25T18:00:00+00:00", "intensity": 83.0, "renewable_share": 53.5}, {"start": "2025-12-25T19:00:00+00:00", "intensity": 88.5, "renewable_share": 53.45}, {"start": "2025-12-25T20:00:00+00:00", "intensity": 90.5, "renewable_share": 52.8}, {"start": "2025-12-25T21:00:00+00:00", "intensity": 75.5, "renewable_share": 53.45}, {"start": "2025-12-25T22:00:00+00:00", "intensity": 78.5, "renewable_share": 54.95}, {"start": "2025-12-25T23:00:00+00:00", "intensity": 72.0, "renewable_share": 54.8}, {"start": "2025-12-26T00:00:00+00:00", "intensity": 78.0, "renewable_share": 51.95}, {"start": "2025-12-26T01:00:00+00:00", "intensity": 74.5, "renewable_share": 50.25}, {"start": "2025-12-26T02:00:00+00:00", "intensity": 74.0, "renewable_share": 49.2}, {"start": "2025-12-26T03:00:00+00:00", "intensity": 74.0, "renewable_share": 48.75}, {"start": "2025-12-26T04:00:00+00:00", "intensity": 57.0, "renewable_share": 49.099999999999994}, {"start": "2025-12-26T05:00:00+00:00", "intensity": 68.5, "renewable_share": 49.95}, {"start": "2025-12-26T06:00:00+00:00", "intensity": 84.0, "renewable_share": 47.25}, {"start": "2025-12-26T07:00:00+00:00", "intensity": 106.5, "renewable_share": 42.55}, {"start": "2025-12-26T08:00:00+00:00", "intensity": 107.5, "renewable_share": 41.85}, {"start": "2025-12-26T09:00:00+00:00", "intensity": 118.5, "renewable_share": 40.3}, {"start": "2025-12-26T10:00:00+00:00", "intensity": 118.5, "renewable_share": 41.2}, {"start": "2025-12-26T11:00:00+00:00", "intensity": 121.5, "renewable_share": 42.15}, {"start": "2025-12-26T12:00:00+00:00", "intensity": 121.0, "renewable_share": 41.6}, {"start": "2025-12-26T13:00:00+00:00", "intensity": 125.5, "renewable_share": 39.3}, {"start": "2025-12-26T14:00:00+00:00", "intensity": 136.5, "renewable_share": 35.6}, {"start": "2025-12-26T15:00:00+00:00", "intensity": 151.0, "renewable_share": 32.5}, {"start": "2025-12-26T16:00:00+00:00", "intensity": 156.0, "renewable_share": 33.25}, {"start": "2025-12-26T17:00:00+00:00", "intensity": 156.5, "renewable_share": 34.0}, {"start": "2025-12-26T18:00:00+00:00", "intensity": 155.5, "renewable_share": 34.45}, {"start": "2025-12-26T19:00:00+00:00", "intensity": 161.0, "renewable_share": 32.05}, {"start": "2025-12-26T20:00:00+00:00", "intensity": 165.0, "renewable_share": 30.15}, {"start": "2025-12-26T21:00:00+00:00", "intensity": 169.0, "renewable_share": 27.950000000000003}, {"start": "2025-12-26T22:00:00+00:00", "intensity": 161.0, "renewable_share": 28.35}, {"start": "2025-12-26T23:00:00+00:00", "intensity": 134.0, "renewable_share": 29.65}, {"start": "2025-12-27T00:00:00+00:00", "intensity": 128.5, "renewable_share": 30.9}, {"start": "2025-12-27T01:00:00+00:00", "intensity": 122.5, "renewable_share": 32.7}, {"start": "2025-12-27T02:00:00+00:00", "intensity": 117.5, "renewable_share": 35.3}, {"start": "2025-12-27T03:00:00+00:00", "intensity": 113.0, "renewable_share": 35.95}, {"start": "2025-12-27T04:00:00+00:00", "intensity": 97.5, "renewable_share": 39.65}, {"start": "2025-12-27T05:00:00+00:00", "intensity": 81.0, "renewable_share": 42.1}, {"start": "2025-12-27T06:00:00+00:00", "intensity": 83.0, "renewable_share": 43.85}, {"start": "2025-12-27T07:00:00+00:00", "intensity": 86.5, "renewable_share": 44.7}, {"start": "2025-12-27T08:00:00+00:00", "intensity": 93.5, "renewable_share": 45.35}, {"start": "2025-12-27T09:00:00+00:00", "intensity": 98.0, "renewable_share": 46.35}, {"start": "2025-12-27T10:00:00+00:00", "intensity": 101.0, "renewable_share": 45.45}, {"start": "2025-12-27T11:00:00+00:00", "intensity": 100.5, "renewable_share": 45.5}, {"start": "2025-12-27T12:00:00+00:00", "intensity": 104.0, "renewable_share": 44.400000000000006}, {"start": "2025-12-27T13:00:00+00:00", "intensity": 105.0, "renewable_share": 44.349999999999994}, {"start": "2025-12-27T14:00:00+00:00", "intensity": 112.5, "renewable_share": 41.95}, {"start": "2025-12-27T15:00:00+00:00", "intensity": 123.0, "renewable_share": 40.55}, {"start": "2025-12-27T16:00:00+00:00", "intensity": 130.5, "renewable_share": 39.3}, {"start": "2025-12-27T17:00:00+00:00", "intensity": 127.5, "renewable_share": 40.0}, {"start": "2025-12-27T18:00:00+00:00", "intensity": 127.5, "renewable_share": 39.95}, {"start": "2025-12-27T19:00:00+00:00", "intensity": 123.0, "renewable_share": 41.2}, {"start": "2025-12-27T20:00:00+00:00", "intensity": 121.0, "renewable_share": 41.55}, {"start": "2025-12-27T21:00:00+00:00", "intensity": 109.5, "renewable_share": 42.2}, {"start": "2025-12-27T22:00:00+00:00", "intensity": 104.5, "renewable_share": 42.55}, {"start": "2025-12-27T23:00:00+00:00", "intensity": 111.0, "renewable_share": 38.9}, {"start": "2025-12-28T00:00:00+00:00", "intensity": 128.5, "renewable_share": 35.05}, {"start": "2025-12-28T01:00:00+00:00", "intensity": 132.0, "renewable_share": 33.0}, {"start": "2025-12-28T02:00:00+00:00", "intensity": 133.0, "renewable_share": 32.099999999999994}, {"start": "2025-12-28T03:00:00+00:00", "intensity": 130.5, "renewable_share": 30.95}, {"start": "2025-12-28T04:00:00+00:00", "intensity": 141.5, "renewable_share": 27.95}, {"start": "2025-12-28T05:00:00+00:00", "intensity": 143.5, "renewable_share": 25.65}, {"start": "2025-12-28T06:00:00+00:00", "intensity": 156.5, "renewable_share": 23.05}, {"start": "2025-12-28T07:00:00+00:00", "intensity": 166.0, "renewable_share": 20.9}, {"start": "2025-12-28T08:00:00+00:00", "intensity": 193.5, "renewable_share": 18.15}, {"start": "2025-12-28T09:00:00+00:00", "intensity": 207.0, "renewable_share": 15.95}, {"start": "2025-12-28T10:00:00+00:00", "intensity": 212.5, "renewable_share": 16.6}, {"start": "2025-12-28T11:00:00+00:00", "intensity": 211.0, "renewable_share": 18.1}, {"start": "2025-12-28T12:00:00+00:00", "intensity": 216.0, "renewable_share": 17.9}, {"start": "2025-12-28T13:00:00+00:00", "intensity": 218.5, "renewable_share": 17.7}, {"start": "2025-12-28T14:00:00+00:00", "intensity": 218.0, "renewable_share": 17.65}, {"start": "2025-12-28T15:00:00+00:00", "intensity": 221.0, "renewable_share": 16.75}, {"start": "2025-12-28T16:00:00+00:00", "intensity": 224.0, "renewable_share": 16.35}, {"start": "2025-12-28T17:00:00+00:00", "intensity": 226.0, "renewable_share": 15.6}, {"start": "2025-12-28T18:00:00+00:00", "intensity": 230.5, "renewable_share": 13.649999999999999}, {"start": "2025-12-28T19:00:00+00:00", "intensity": 230.5, "renewable_share": 11.6}, {"start": "2025-12-28T20:00:00+00:00", "intensity": 230.0, "renewable_share": 10.9}, {"start": "2025-12-28T21:00:00+00:00", "intensity": 222.5, "renewable_share": 11.35}, {"start": "2025-12-28T22:00:00+00:00", "intensity": 213.0, "renewable_share": 12.2}, {"start": "2025-12-28T23:00:00+00:00", "intensity": 192.5, "renewable_share": 14.05}, {"start": "2025-12-29T00:00:00+00:00", "intensity": 191.0, "renewable_share": 14.9}, {"start": "2025-12-29T01:00:00+00:00", "intensity": 192.0, "renewable_share": 16.1}, {"start": "2025-12-29T02:00:00+00:00", "intensity": 186.0, "renewable_share": 17.55}, {"start": "2025-12-29T03:00:00+00:00", "intensity": 180.0, "renewable_share": 19.15}, {"start": "2025-12-29T04:00:00+00:00", "intensity": 173.5, "renewable_share": 21.15}, {"start": "2025-12-29T05:00:00+00:00", "intensity": 177.5, "renewable_share": 22.05}, {"start": "2025-12-29T06:00:00+00:00", "intensity": 196.0, "renewable_share": 20.8}, {"start": "2025-12-29T07:00:00+00:00", "intensity": 210.0, "renewable_share": 18.75}, {"start": "2025-12-29T08:00:00+00:00", "intensity": 205.5, "renewable_share": 19.35}, {"start": "2025-12-29T09:00:00+00:00", "intensity": 214.0, "renewable_share": 17.75}, {"start": "2025-12-29T10:00:00+00:00", "intensity": 218.5, "renewable_share": 16.6}, {"start": "2025-12-29T11:00:00+00:00", "intensity": 216.0, "renewable_share": 17.95}, {"start": "2025-12-29T12:00:00+00:00", "intensity": 212.5, "renewable_share": 19.4}, {"start": "2025-12-29T13:00:00+00:00", "intensity": 210.5, "renewable_share": 19.9}, {"start": "2025-12-29T14:00:00+00:00", "intensity": 199.5, "renewable_share": 22.35}, {"start": "2025-12-29T15:00:00+00:00", "intensity": 193.5, "renewable_share": 24.4}, {"start": "2025-12-29T16:00:00+00:00", "intensity": 194.5, "renewable_share": 25.45}, {"start": "2025-12-29T17:00:00+00:00", "intensity": 198.0, "renewable_share": 27.9}, {"start": "2025-12-29T18:00:00+00:00", "intensity": 195.0, "renewable_share": 28.700000000000003}, {"start": "2025-12-29T19:00:00+00:00", "intensity": 193.5, "renewable_share": 28.85}, {"start": "2025-12-29T20:00:00+00:00", "intensity": 178.5, "renewable_share": 30.6}, {"start": "2025-12-29T21:00:00+00:00", "intensity": 163.0, "renewable_share": 32.55}, {"start": "2025-12-29T22:00:00+00:00", "intensity": 145.5, "renewable_share": 35.7}, {"start": "2025-12-29T23:00:00+00:00", "intensity": 119.0, "renewable_share": 37.9}, {"start": "2025-12-30T00:00:00+00:00", "intensity": 108.5, "renewable_share": 37.3}, {"start": "2025-12-30T01:00:00+00:00", "intensity": 102.5, "renewable_share": 37.5}, {"start": "2025-12-30T02:00:00+00:00", "intensity": 100.0, "renewable_share": 38.0}, {"start": "2025-12-30T03:00:00+00:00", "intensity": 105.5, "renewable_share": 38.2}, {"start": "2025-12-30T04:00:00+00:00", "intensity": 111.5, "renewable_share": 36.85}, {"start": "2025-12-30T05:00:00+00:00", "intensity": 114.0, "renewable_share": 37.25}, {"start": "2025-12-30T06:00:00+00:00", "intensity": 135.0, "renewable_share": 33.4}, {"start": "2025-12-30T07:00:00+00:00", "intensity": 173.0, "renewable_share": 27.200000000000003}, {"start": "2025-12-30T08:00:00+00:00", "intensity": 187.5, "renewable_share": 24.0}, {"start": "2025-12-30T09:00:00+00:00", "intensity": 187.5, "renewable_share": 22.8}, {"start": "2025-12-30T10:00:00+00:00", "intensity": 187.0, "renewable_share": 24.0}, {"start": "2025-12-30T11:00:00+00:00", "intensity": 189.5, "renewable_share": 23.799999999999997}, {"start": "2025-12-30T12:00:00+00:00", "intensity": 192.5, "renewable_share": 24.6}, {"start": "2025-12-30T13:00:00+00:00", "intensity": 199.5, "renewable_share": 22.85}, {"start": "2025-12-30T14:00:00+00:00", "intensity": 208.5, "renewable_share": 21.4}, {"start": "2025-12-30T15:00:00+00:00", "intensity": 204.5, "renewable_share": 21.4}, {"start": "2025-12-30T16:00:00+00:00", "intensity": 208.5, "renewable_share": 21.3}, {"start": "2025-12-30T17:00:00+00:00", "intensity": 218.0, "renewable_share": 21.200000000000003}, {"start": "2025-12-30T18:00:00+00:00", "intensity": 213.5, "renewable_share": 22.35}, {"start": "2025-12-30T19:00:00+00:00", "intensity": 213.0, "renewable_share": 21.65}, {"start": "2025-12-30T20:00:00+00:00", "intensity": 209.5, "renewable_share": 22.8}, {"start": "2025-12-30T21:00:00+00:00", "intensity": 188.0, "renewable_share": 24.35}, {"start": "2025-12-30T22:00:00+00:00", "intensity": 173.0, "renewable_share": 26.75}, {"start": "2025-12-30T23:00:00+00:00", "intensity": 142.5, "renewable_share": 28.950000000000003}], "models": {"classification": "Random forest", "regression": "Ridge alpha=1", "forecast": "Direct Ridge alpha=5"}, "metrics": {"origins": 733, "mean_savings_g": 329.1132332878581, "median_savings_g": 192.0, "better": 480, "worse": 107, "tied": 146, "worst_savings_g": -950.0, "best_savings_g": 1966.0, "mean_oracle_regret_g": 149.23601637107777}, "version": "20261204T153633Z-e4cf6209", "performance": [{"task": "classification", "name": "Random forest", "metrics": {"accuracy": 0.8999094202898551, "precision": 0.9036325303500834, "recall": 0.89958737005191, "macro_f1": 0.9014838709481813, "confusion": [[1596, 114, 0], [153, 1426, 70], [0, 105, 952]], "per_class": {"low": {"precision": 0.9125214408233276, "recall": 0.9333333333333333, "f1": 0.9228100607111881, "support": 1710}, "medium": {"precision": 0.8668693009118541, "recall": 0.8647665251667678, "f1": 0.8658166363084396, "support": 1649}, "high": {"precision": 0.9315068493150684, "recall": 0.9006622516556292, "f1": 0.9158249158249159, "support": 1057}}}}, {"task": "regression", "name": "Ridge alpha=1", "metrics": {"mae": 5.747015992007788, "rmse": 7.696749245901945, "r2": 0.9806895769309351}}, {"task": "forecast", "name": "Direct Ridge alpha=5", "metrics": {"mae": 27.555114613423825, "rmse": 36.197682115765204, "r2": 0.5737751262079559}}], "cumulative_unit_emissions": [0.0, 135.66495576626582, 270.6494625044078, 402.49790986506264, 532.4051035281735, 666.851526840423, 815.366570342379, 989.8648109108085, 1179.124716155387, 1367.1291352592402, 1550.9159120613049, 1729.6414616603356, 1907.7315002730595, 2089.995348983533, 2277.698182056645, 2470.5171482588134, 2671.1035037199754, 2877.831102264346, 3087.138226550587, 3295.955193209936, 3499.448941408108, 3693.568788373026, 3871.0781498762817, 4030.15677241912, 4171.254533553214]}</script>
+<script>
+/* Archive adapter. The Python exporter supplies cumulative costs from the trained forecast. */
+function archiveSchedule(snapshot, input) {
+  const origin = Date.parse(snapshot.forecast.origin);
+  const hour = 3600000;
+  const first = (Date.parse(input.earliest) - origin) / hour;
+  const last = (Date.parse(input.deadline) - origin) / hour;
+  const energy = input.energy_kwh;
+  const power = input.power_kw;
+  const duration = energy / power;
+  if (
+    !Number.isFinite(duration) ||
+    !(energy > 0 && power > 0) ||
+    !Number.isInteger(first) ||
+    first < 0 ||
+    last > 24 ||
+    last <= first ||
+    duration > last - first
+  ) {
+    throw new Error(
+      "Choose positive energy and power and a window long enough for the workload.",
+    );
+  }
+  const prefix = snapshot.cumulative_unit_emissions;
+  const windows = [];
+  for (let i = first; i + duration <= last; i++) {
+    const wholeEnd = i + Math.floor(duration);
+    const fraction = duration - Math.floor(duration);
+    const remainder =
+      fraction > 0 ? fraction * (prefix[wholeEnd + 1] - prefix[wholeEnd]) : 0;
+    windows.push({
+      offset: i,
+      start: new Date(origin + hour * i).toISOString(),
+      completion: new Date(origin + hour * (i + duration)).toISOString(),
+      emissions_g: power * (prefix[wholeEnd] - prefix[i] + remainder),
+    });
+  }
+  if (!windows.length) throw new Error("No feasible start.");
+  const baseline = windows[0];
+  windows.sort((a, b) => a.emissions_g - b.emissions_g || a.offset - b.offset);
+  return {
+    recommended: windows[0],
+    earliest_feasible: baseline,
+    savings_g: baseline.emissions_g - windows[0].emissions_g,
+    alternatives: windows.slice(1, 4),
+  };
+}
+
+async function archiveRequest(route, options) {
+  const snapshot = JSON.parse(
+    document.getElementById("archived-data").textContent,
+  );
+  try {
+    const data =
+      route === "/snapshot"
+        ? snapshot
+        : archiveSchedule(snapshot, JSON.parse(options.body));
+    return { ok: true, json: async () => data };
+  } catch (error) {
+    return { ok: false, json: async () => ({ detail: error.message }) };
+  }
+}
+
+
+      const request =
+        typeof archiveRequest === "function" ? archiveRequest : fetch;
+      const el = (id) => document.getElementById(id);
+      let snapshot;
+      const timestamp = (origin, h) =>
+        new Date(Date.parse(origin) + h * 3600000).toISOString();
+      const pretty = (s) => s.slice(5, 10) + " " + s.slice(11, 16);
+      function line(id, series, labels) {
+        const canvas = el(id),
+          rect = canvas.getBoundingClientRect(),
+          p = devicePixelRatio || 1;
+        canvas.width = rect.width * p;
+        canvas.height = rect.height * p;
+        const c = canvas.getContext("2d");
+        c.scale(p, p);
+        const l = 40,
+          r = rect.width - 10,
+          t = 16,
+          b = rect.height - 27,
+          max = Math.max(
+            10,
+            Math.ceil(Math.max(...series.filter(Number.isFinite)) / 50) * 50,
+          );
+        c.font = "11px Segoe UI";
+        c.fillStyle = "#506b75";
+        for (let i = 0; i <= 3; i++) {
+          const y = b - ((b - t) * i) / 3;
+          c.fillText(Math.round((max * i) / 3), 4, y + 3);
+          c.strokeStyle = "#dce8e6";
+          c.beginPath();
+          c.moveTo(l, y);
+          c.lineTo(r, y);
+          c.stroke();
+        }
+        c.strokeStyle = "#087a76";
+        c.lineWidth = 2.3;
+        c.beginPath();
+        let lift = true;
+        series.forEach((v, i) => {
+          if (v === null) {
+            lift = true;
+            return;
+          }
+          const x = l + (i * (r - l)) / (series.length - 1),
+            y = b - (v / max) * (b - t);
+          if (lift) c.moveTo(x, y);
+          else c.lineTo(x, y);
+          lift = false;
+        });
+        c.stroke();
+        c.fillText(labels[0], l, b + 18);
+        c.textAlign = "right";
+        c.fillText(labels[1], r, b + 18);
+      }
+      function draw() {
+        if (!snapshot) return;
+        const f = snapshot.forecast.intervals,
+          h = snapshot.history;
+        line(
+          "curve",
+          f.map((r) => r.intensity),
+          [pretty(f[0].start), pretty(f.at(-1).start) + " UTC"],
+        );
+        line(
+          "past",
+          h.map((r) => r.intensity),
+          [pretty(h[0].start), pretty(h.at(-1).start) + " UTC"],
+        );
+      }
+      async function schedule(e) {
+        if (e) e.preventDefault();
+        const t = snapshot.forecast.origin,
+          body = {
+            energy_kwh: Number(el("energy").value),
+            power_kw: Number(el("power").value),
+            earliest: timestamp(t, Number(el("start").value)),
+            deadline: timestamp(t, Number(el("end").value)),
+          };
+        const res = await request("/schedule", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+          }),
+          r = await res.json();
+        if (!res.ok) {
+          el("result").textContent = r.detail;
+          return;
+        }
+        const w = r.recommended;
+        el("result").innerHTML =
+          '<div class="answer"><small>Recommended run · UTC</small><br><strong>' +
+          pretty(w.start) +
+          " – " +
+          pretty(w.completion) +
+          "</strong><br>" +
+          w.emissions_g.toFixed(0) +
+          " g estimated · " +
+          r.savings_g.toFixed(0) +
+          " g below earliest start</div><p>Earliest feasible run: " +
+          r.earliest_feasible.emissions_g.toFixed(0) +
+          " g. Estimated from average grid intensity.</p>" +
+          (r.alternatives.length
+            ? "<h3>Alternative starts</h3><table>" +
+              r.alternatives
+                .map(
+                  (a) =>
+                    "<tr><td>" +
+                    pretty(a.start) +
+                    "</td><td>" +
+                    a.emissions_g.toFixed(0) +
+                    " g</td></tr>",
+                )
+                .join("") +
+              "</table>"
+            : "");
+      }
+      async function init() {
+        const res = await request("/snapshot");
+        snapshot = await res.json();
+        const s = snapshot,
+          t = s.forecast.origin;
+        el("when").textContent =
+          "Forecast issued " +
+          pretty(t) +
+          " UTC, " +
+          t.slice(0, 4) +
+          " · Archived NESO observations";
+        el("intensity").textContent = s.current.intensity.toFixed(1);
+        el("renewable").textContent =
+          s.current.renewable_share.toFixed(1) + "%";
+        el("model").textContent = s.forecast.model;
+        el("version").textContent =
+          "Accepted release " +
+          s.version +
+          " · NESO Historic GB Generation Mix · CS351";
+        for (let i = 0; i <= 24; i++) {
+          const o = () => new Option(pretty(timestamp(t, i)), i);
+          if (i < 24) el("start").add(o());
+          if (i > 0) el("end").add(o());
+        }
+        el("end").value = 24;
+        s.performance.forEach((r) => {
+          const tr = el("scores").insertRow();
+          [
+            r.task,
+            r.name,
+            r.task === "classification"
+              ? r.metrics.macro_f1.toFixed(3) + " F1"
+              : r.metrics.mae.toFixed(2) + " MAE",
+          ].forEach((v) => (tr.insertCell().textContent = v));
+        });
+        el("backtest").textContent =
+          s.metrics.origins +
+          " replay origins: " +
+          s.metrics.better +
+          " lower, " +
+          s.metrics.worse +
+          " higher and " +
+          s.metrics.tied +
+          " equal to earliest-start emissions.";
+        draw();
+        await schedule();
+      }
+      el("form").onsubmit = schedule;
+      window.onresize = draw;
+      init().catch(
+        () =>
+          (el("when").textContent =
+            "Replay server unavailable. Restart the local demo and reload."),
+      );
+    </script>
+  </body>
+</html>

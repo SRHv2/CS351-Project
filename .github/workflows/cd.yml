@@ -1,0 +1,65 @@
+name: Publish and deploy approved image
+on:
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: Deploy this release to the configured self-hosted runner
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  checks:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    uses: ./.github/workflows/ci.yml
+  publish:
+    needs: checks
+    runs-on: ubuntu-latest
+    environment: registry
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image: ${{ steps.image.outputs.name }}@${{ steps.build.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: image
+        run: echo "name=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        id: build
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.image.outputs.name }}:${{ github.sha }}
+  deploy:
+    if: inputs.deploy && vars.ENABLE_GRIDSHIFT_DEPLOY == 'true'
+    needs: publish
+    environment: production
+    runs-on: [self-hosted, linux, gridshift]
+    concurrency: gridshift-production
+    env:
+      GRIDSHIFT_IMAGE: ${{ needs.publish.outputs.image }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Roll out and verify services
+        shell: bash
+        run: |
+          set -euo pipefail
+          old=$(docker compose -f compose.release.yml ps -q api)
+          previous=""
+          if [[ -n "$old" ]]; then previous=$(docker inspect --format '{{.Config.Image}}' "$old"); fi
+          docker compose -f compose.release.yml pull
+          if ! docker compose -f compose.release.yml up -d --wait --wait-timeout 180; then
+            if [[ -n "$previous" ]]; then
+              GRIDSHIFT_IMAGE="$previous" docker compose -f compose.release.yml up -d --wait
+            else
+              docker compose -f compose.release.yml down
+            fi
+            exit 1
+          fi
+          curl -fsS http://localhost:8000/health

@@ -1,0 +1,144 @@
+{
+  "runner": "local Python",
+  "original": "20261204T153633Z-e4cf6209",
+  "isolated_accepted": "20261206T161035Z-64e99ebc",
+  "isolated_checks": {
+    "classification_baseline": true,
+    "classification_previous": true,
+    "regression_baseline": true,
+    "regression_previous": true,
+    "forecast_baseline": true,
+    "forecast_previous": true,
+    "forecast_shape": true,
+    "finite": true,
+    "probabilities": true,
+    "scheduler": true
+  },
+  "dataset_sha256": "b2692858a0355d518094d8d1faae1a13cd9d10f81348ac81f33885b1b6eaa47d",
+  "identical_holdout_metrics": true,
+  "identical_scheduling_backtest": true,
+  "hashed_figures": 22,
+  "malformed_source_status": {
+    "state": "failure",
+    "runner": "local Python",
+    "message": "Missing columns: BIOMASS_perc, CARBON_INTENSITY, COAL_perc, DATETIME, FOSSIL_perc, GAS_perc, GENERATION, HYDRO_perc, IMPORTS_perc, NUCLEAR_perc, OTHER_perc, RENEWABLE_perc, SOLAR_perc, STORAGE_perc, WIND_EMB_perc, WIND_perc",
+    "flow_run_id": null,
+    "timestamp": "2026-12-06T16:10:42.705460+00:00"
+  },
+  "rejected_gate_preserved_pointer": true,
+  "report_copy_error_preserved_pointer": true,
+  "main_release_unchanged": true,
+  "offline_http_handler_runs": [
+    {
+      "energy_kwh": 12,
+      "power_kw": 4,
+      "deadline_hour": 24,
+      "http_status": 200,
+      "result": {
+        "recommended": {
+          "start": "2025-12-31T02:00:00+00:00",
+          "completion": "2025-12-31T05:00:00+00:00",
+          "emissions_g": 1584.808257344061,
+          "offset": 2
+        },
+        "earliest_feasible": {
+          "start": "2025-12-31T00:00:00+00:00",
+          "completion": "2025-12-31T03:00:00+00:00",
+          "emissions_g": 1609.9916394602506,
+          "offset": 0
+        },
+        "alternatives": [
+          {
+            "start": "2025-12-31T01:00:00+00:00",
+            "completion": "2025-12-31T04:00:00+00:00",
+            "emissions_g": 1586.9605910476307,
+            "offset": 1
+          },
+          {
+            "start": "2025-12-31T00:00:00+00:00",
+            "completion": "2025-12-31T03:00:00+00:00",
+            "emissions_g": 1609.9916394602506,
+            "offset": 0
+          },
+          {
+            "start": "2025-12-31T03:00:00+00:00",
+            "completion": "2025-12-31T06:00:00+00:00",
+            "emissions_g": 1651.4746419092653,
+            "offset": 3
+          }
+        ],
+        "feasible_count": 22,
+        "energy_kwh": 12,
+        "power_kw": 4,
+        "duration_hours": 3.0,
+        "savings_g": 25.183382116189478,
+        "savings_percent": 1.5641933472792569,
+        "source": "Historical replay",
+        "origin": "2025-12-31T00:00:00+00:00",
+        "fallback_reason": null,
+        "model": "Direct Ridge alpha=5",
+        "version": "20261204T153633Z-e4cf6209"
+      }
+    },
+    {
+      "energy_kwh": 3,
+      "power_kw": 2,
+      "deadline_hour": 24,
+      "http_status": 200,
+      "result": {
+        "recommended": {
+          "start": "2025-12-31T02:00:00+00:00",
+          "completion": "2025-12-31T03:30:00+00:00",
+          "emissions_g": 393.60408838442055,
+          "offset": 2
+        },
+        "earliest_feasible": {
+          "start": "2025-12-31T00:00:00+00:00",
+          "completion": "2025-12-31T01:30:00+00:00",
+          "emissions_g": 406.3144182706736,
+          "offset": 0
+        },
+        "alternatives": [
+          {
+            "start": "2025-12-31T03:00:00+00:00",
+            "completion": "2025-12-31T04:30:00+00:00",
+            "emissions_g": 394.2608106384713,
+            "offset": 3
+          },
+          {
+            "start": "2025-12-31T01:00:00+00:00",
+            "completion": "2025-12-31T02:30:00+00:00",
+            "emissions_g": 401.81746083693884,
+            "offset": 1
+          },
+          {
+            "start": "2025-12-31T00:00:00+00:00",
+            "completion": "2025-12-31T01:30:00+00:00",
+            "emissions_g": 406.3144182706736,
+            "offset": 0
+          }
+        ],
+        "feasible_count": 23,
+        "energy_kwh": 3,
+        "power_kw": 2,
+        "duration_hours": 1.5,
+        "savings_g": 12.710329886253078,
+        "savings_percent": 3.128200554720621,
+        "source": "Historical replay",
+        "origin": "2025-12-31T00:00:00+00:00",
+        "fallback_reason": null,
+        "model": "Direct Ridge alpha=5",
+        "version": "20261204T153633Z-e4cf6209"
+      }
+    },
+    {
+      "energy_kwh": 3,
+      "power_kw": 2,
+      "deadline_hour": 1,
+      "http_status": 422,
+      "result": {
+        "detail": "The requested energy cannot fit within the available time"
+      }
+    }
+  ]
+}

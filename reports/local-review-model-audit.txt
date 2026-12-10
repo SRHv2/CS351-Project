@@ -1,0 +1,26 @@
+Audit [52608, 26304, 1, 0, 0]
+Candidates 13 partitions {'train': ['2023-01-01T00:00:00+00:00', '2025-01-01T00:00:00+00:00'], 'validation': ['2025-01-01T00:00:00+00:00', '2025-07-01T00:00:00+00:00'], 'test': ['2025-07-01T00:00:00+00:00', '2026-01-01T00:00:00+00:00']} counts {'one_hour': {'train': 17376, 'validation': 4344, 'test': 4416}, 'forecast': {'train': 2893, 'validation': 721, 'test': 733}}
+classification Majority 0.239356884057971 0.12875327364638528 None
+classification Last category 0.8915307971014492 0.8926778556667073 None
+classification Softmax L2=0.001 0.8926630434782609 0.8948872739756218 None
+classification Softmax L2=0.015 0.8865489130434783 0.8882929687295115 None
+classification Random forest 0.8999094202898551 0.9014838709481813 None
+regression Persistence None None 8.358129528985508
+regression Ridge alpha=1 None None 5.747015992007788
+regression Ridge alpha=100 None None 6.23327831476323
+regression Random forest None None 7.676196945348712
+forecast Persistence None None 36.120338790359256
+forecast Previous day None None 37.82992269213279
+forecast Direct Ridge alpha=5 None None 27.555114613423825
+forecast Direct Ridge alpha=200 None None 28.421493564322205
+PCA two 0.45946389343637417
+K 6 [{'k': 2, 'inertia': 157580.236767533, 'silhouette': 0.1804409520540545}, {'k': 3, 'inertia': 135246.51008043706, 'silhouette': 0.17857198481311742}, {'k': 4, 'inertia': 121555.86310416654, 'silhouette': 0.14825381704455243}, {'k': 5, 'inertia': 108522.07548829568, 'silhouette': 0.19555106993801838}, {'k': 6, 'inertia': 101008.50585275522, 'silhouette': 0.206090611515951}]
+Rules 24 {'antecedent': 'WIND_perc_low & FOSSIL_perc_high', 'consequent': 'carbon_high', 'support': 0.21141130870953032, 'confidence': 0.9636269160820992, 'lift': 2.9122946797147886, 'holdout': {'support': 0.13722826086956522, 'confidence': 0.9634340222575516, 'lift': 4.025094268958702}}
+Scheduling {'origins': 733, 'mean_savings_g': 329.1132332878581, 'median_savings_g': 192.0, 'better': 480, 'worse': 107, 'tied': 146, 'worst_savings_g': -950.0, 'best_savings_g': 1966.0, 'mean_oracle_regret_g': 149.23601637107777}
+Gradient descent 120 1943.1282175036522 102.16482131585731
+Learning curve [{'train_hours': 4344, 'train_mae': 6.045635700415955, 'validation_mae': 5.911061344486258}, {'train_hours': 8688, 'train_mae': 6.241541640424947, 'validation_mae': 5.573851993403436}, {'train_hours': 13032, 'train_mae': 6.042508124673254, 'validation_mae': 5.485343015465918}, {'train_hours': 17376, 'train_mae': 5.956803037427826, 'validation_mae': 5.463873737106645}]
+Forecast alignment 24 2025-12-31T00:00:00+00:00 2025-12-31T23:00:00+00:00
+Schedule 12 4 {'start': '2025-12-31T02:00:00+00:00', 'completion': '2025-12-31T05:00:00+00:00', 'emissions_g': 1584.808257344061, 'offset': 2} {'start': '2025-12-31T00:00:00+00:00', 'completion': '2025-12-31T03:00:00+00:00', 'emissions_g': 1609.9916394602506, 'offset': 0} 25.183382116189478 3
+Schedule 3 2 {'start': '2025-12-31T02:00:00+00:00', 'completion': '2025-12-31T03:30:00+00:00', 'emissions_g': 393.60408838442055, 'offset': 2} {'start': '2025-12-31T00:00:00+00:00', 'completion': '2025-12-31T01:30:00+00:00', 'emissions_g': 406.3144182706736, 'offset': 0} 12.710329886253078 3
+Actual provider attempt Provider data unavailable: URLError
+Figures 22

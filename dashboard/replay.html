@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>GridShift AI · Historical replay</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --navy: #132f3e;
+        --teal: #087a76;
+        --line: #ccdadb;
+        --pale: #eaf3ee;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #f7faf8;
+        color: var(--navy);
+        font:
+          16px/1.5 "Inter",
+          "Segoe UI",
+          sans-serif;
+      }
+      header {
+        background: var(--navy);
+        color: white;
+        padding: 16px max(5%, calc((100% - 1120px) / 2));
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 15px;
+      }
+      header strong {
+        font-size: 22px;
+        white-space: nowrap;
+        letter-spacing: -0.5px;
+      }
+      header span {
+        color: #b4e8cd;
+        font-size: 14px;
+      }
+      main {
+        max-width: 1160px;
+        margin: auto;
+        padding: 35px 20px;
+      }
+      h1 {
+        font-size: clamp(32px, 5vw, 54px);
+        letter-spacing: -2px;
+        line-height: 1.06;
+        margin: 8px 0 12px;
+      }
+      h2 {
+        font-size: 23px;
+        letter-spacing: -0.6px;
+        margin: 0 0 12px;
+      }
+      p {
+        margin: 5px 0 16px;
+      }
+      .muted,
+      small {
+        color: #506b75;
+      }
+      .stats,
+      .body,
+      .inputs {
+        display: grid;
+        gap: 16px;
+      }
+      .stats {
+        grid-template-columns: repeat(3, 1fr);
+        margin: 26px 0;
+      }
+      .stats article,
+      section {
+        padding: 20px 22px;
+        background: white;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+      }
+      .stats article strong {
+        display: block;
+        font-size: 30px;
+        letter-spacing: -1px;
+      }
+      .body {
+        grid-template-columns: 1.2fr 1fr;
+      }
+      .stack {
+        display: grid;
+        align-content: start;
+        gap: 16px;
+      }
+      .inputs {
+        grid-template-columns: 1fr 1fr;
+      }
+      input,
+      select {
+        width: 100%;
+        padding: 9px;
+        border: 1px solid #aabecc;
+        border-radius: 5px;
+        background: white;
+        color: var(--navy);
+        font: inherit;
+      }
+      label {
+        font-size: 14px;
+        font-weight: 600;
+      }
+      button {
+        font: 600 16px inherit;
+        border: 0;
+        border-radius: 6px;
+        background: var(--teal);
+        color: white;
+        padding: 13px 20px;
+        cursor: pointer;
+        margin: 15px 0 4px;
+      }
+      .answer {
+        padding: 14px;
+        background: var(--pale);
+        border-left: 3px solid var(--teal);
+        margin-top: 14px;
+      }
+      .answer strong {
+        font-size: 21px;
+      }
+      canvas {
+        width: 100%;
+        height: 166px;
+        display: block;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 8px 4px;
+        border-bottom: 1px solid var(--line);
+      }
+      footer {
+        margin: 22px 0;
+        color: #506b75;
+        font-size: 13px;
+      }
+      @media (max-width: 760px) {
+        .body {
+          grid-template-columns: 1fr;
+        }
+        .stats {
+          gap: 6px;
+        }
+        .stats article {
+          padding: 11px;
+        }
+        .stats article strong {
+          font-size: 23px;
+        }
+        main {
+          padding: 18px 12px;
+        }
+        header {
+          padding: 13px;
+        }
+        .stats article small {
+          font-size: 11px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <strong>GridShift AI</strong
+      ><span>Great Britain · Historical replay</span>
+    </header>
+    <main>
+      <h1>Carbon-aware scheduling</h1>
+      <p class="muted" id="when">Loading accepted model…</p>
+      <div class="stats">
+        <article>
+          <small>Last observed intensity</small><strong id="intensity">–</strong
+          ><small>gCO₂/kWh</small>
+        </article>
+        <article>
+          <small>Renewable generation</small><strong id="renewable">–</strong
+          ><small>share of generation</small>
+        </article>
+        <article>
+          <small>Forecast horizon</small><strong>24 h</strong
+          ><small id="model"></small>
+        </article>
+      </div>
+      <div class="body">
+        <div class="stack">
+          <section>
+            <h2>24-hour carbon forecast</h2>
+            <canvas
+              id="curve"
+              aria-label="Project forecast in grams of carbon dioxide per kilowatt-hour"
+            ></canvas>
+          </section>
+          <section>
+            <h2>Previous seven days</h2>
+            <canvas
+              id="past"
+              aria-label="Observed grid carbon intensity over seven days"
+            ></canvas>
+          </section>
+          <section>
+            <h2>Held-out performance</h2>
+            <table>
+              <thead>
+                <tr>
+                  <th>Task</th>
+                  <th>Selected model</th>
+                  <th>Score</th>
+                </tr>
+              </thead>
+              <tbody id="scores"></tbody>
+            </table>
+            <p id="backtest" class="muted"></p>
+          </section>
+        </div>
+        <section style="align-self: start">
+          <h2>Schedule a workload</h2>
+          <p class="muted">
+            Choose a continuous run within the forecast. All times are UTC.
+          </p>
+          <form id="form">
+            <div class="inputs">
+              <label
+                >Energy (kWh)<input
+                  type="number"
+                  id="energy"
+                  min=".01"
+                  step="any"
+                  value="12"
+                  required /></label
+              ><label
+                >Power (kW)<input
+                  type="number"
+                  id="power"
+                  min=".01"
+                  step="any"
+                  value="4"
+                  required /></label
+              ><label>Earliest start<select id="start"></select></label
+              ><label>Finish by<select id="end"></select></label>
+            </div>
+            <button>Find lowest-carbon window</button>
+          </form>
+          <div id="result" aria-live="polite"></div>
+        </section>
+      </div>
+      <footer id="version"></footer>
+    </main>
+    <script>
+      const request =
+        typeof archiveRequest === "function" ? archiveRequest : fetch;
+      const el = (id) => document.getElementById(id);
+      let snapshot;
+      const timestamp = (origin, h) =>
+        new Date(Date.parse(origin) + h * 3600000).toISOString();
+      const pretty = (s) => s.slice(5, 10) + " " + s.slice(11, 16);
+      function line(id, series, labels) {
+        const canvas = el(id),
+          rect = canvas.getBoundingClientRect(),
+          p = devicePixelRatio || 1;
+        canvas.width = rect.width * p;
+        canvas.height = rect.height * p;
+        const c = canvas.getContext("2d");
+        c.scale(p, p);
+        const l = 40,
+          r = rect.width - 10,
+          t = 16,
+          b = rect.height - 27,
+          max = Math.max(
+            10,
+            Math.ceil(Math.max(...series.filter(Number.isFinite)) / 50) * 50,
+          );
+        c.font = "11px Segoe UI";
+        c.fillStyle = "#506b75";
+        for (let i = 0; i <= 3; i++) {
+          const y = b - ((b - t) * i) / 3;
+          c.fillText(Math.round((max * i) / 3), 4, y + 3);
+          c.strokeStyle = "#dce8e6";
+          c.beginPath();
+          c.moveTo(l, y);
+          c.lineTo(r, y);
+          c.stroke();
+        }
+        c.strokeStyle = "#087a76";
+        c.lineWidth = 2.3;
+        c.beginPath();
+        let lift = true;
+        series.forEach((v, i) => {
+          if (v === null) {
+            lift = true;
+            return;
+          }
+          const x = l + (i * (r - l)) / (series.length - 1),
+            y = b - (v / max) * (b - t);
+          if (lift) c.moveTo(x, y);
+          else c.lineTo(x, y);
+          lift = false;
+        });
+        c.stroke();
+        c.fillText(labels[0], l, b + 18);
+        c.textAlign = "right";
+        c.fillText(labels[1], r, b + 18);
+      }
+      function draw() {
+        if (!snapshot) return;
+        const f = snapshot.forecast.intervals,
+          h = snapshot.history;
+        line(
+          "curve",
+          f.map((r) => r.intensity),
+          [pretty(f[0].start), pretty(f.at(-1).start) + " UTC"],
+        );
+        line(
+          "past",
+          h.map((r) => r.intensity),
+          [pretty(h[0].start), pretty(h.at(-1).start) + " UTC"],
+        );
+      }
+      async function schedule(e) {
+        if (e) e.preventDefault();
+        const t = snapshot.forecast.origin,
+          body = {
+            energy_kwh: Number(el("energy").value),
+            power_kw: Number(el("power").value),
+            earliest: timestamp(t, Number(el("start").value)),
+            deadline: timestamp(t, Number(el("end").value)),
+          };
+        const res = await request("/schedule", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+          }),
+          r = await res.json();
+        if (!res.ok) {
+          el("result").textContent = r.detail;
+          return;
+        }
+        const w = r.recommended;
+        el("result").innerHTML =
+          '<div class="answer"><small>Recommended run · UTC</small><br><strong>' +
+          pretty(w.start) +
+          " – " +
+          pretty(w.completion) +
+          "</strong><br>" +
+          w.emissions_g.toFixed(0) +
+          " g estimated · " +
+          r.savings_g.toFixed(0) +
+          " g below earliest start</div><p>Earliest feasible run: " +
+          r.earliest_feasible.emissions_g.toFixed(0) +
+          " g. Estimated from average grid intensity.</p>" +
+          (r.alternatives.length
+            ? "<h3>Alternative starts</h3><table>" +
+              r.alternatives
+                .map(
+                  (a) =>
+                    "<tr><td>" +
+                    pretty(a.start) +
+                    "</td><td>" +
+                    a.emissions_g.toFixed(0) +
+                    " g</td></tr>",
+                )
+                .join("") +
+              "</table>"
+            : "");
+      }
+      async function init() {
+        const res = await request("/snapshot");
+        snapshot = await res.json();
+        const s = snapshot,
+          t = s.forecast.origin;
+        el("when").textContent =
+          "Forecast issued " +
+          pretty(t) +
+          " UTC, " +
+          t.slice(0, 4) +
+          " · Archived NESO observations";
+        el("intensity").textContent = s.current.intensity.toFixed(1);
+        el("renewable").textContent =
+          s.current.renewable_share.toFixed(1) + "%";
+        el("model").textContent = s.forecast.model;
+        el("version").textContent =
+          "Accepted release " +
+          s.version +
+          " · NESO Historic GB Generation Mix · CS351";
+        for (let i = 0; i <= 24; i++) {
+          const o = () => new Option(pretty(timestamp(t, i)), i);
+          if (i < 24) el("start").add(o());
+          if (i > 0) el("end").add(o());
+        }
+        el("end").value = 24;
+        s.performance.forEach((r) => {
+          const tr = el("scores").insertRow();
+          [
+            r.task,
+            r.name,
+            r.task === "classification"
+              ? r.metrics.macro_f1.toFixed(3) + " F1"
+              : r.metrics.mae.toFixed(2) + " MAE",
+          ].forEach((v) => (tr.insertCell().textContent = v));
+        });
+        el("backtest").textContent =
+          s.metrics.origins +
+          " replay origins: " +
+          s.metrics.better +
+          " lower, " +
+          s.metrics.worse +
+          " higher and " +
+          s.metrics.tied +
+          " equal to earliest-start emissions.";
+        draw();
+        await schedule();
+      }
+      el("form").onsubmit = schedule;
+      window.onresize = draw;
+      init().catch(
+        () =>
+          (el("when").textContent =
+            "Replay server unavailable. Restart the local demo and reload."),
+      );
+    </script>
+  </body>
+</html>
