@@ -4,7 +4,7 @@
 
 GridShift estimates the hourly carbon intensity of Great Britain’s electricity grid and schedules a flexible, constant-power workload within a user’s availability. A forecast is useful only if the selected window performs well when the actual grid outcome becomes known. The project evaluates that downstream decision as well as the forecast error.
 
-**Start with [HANDOFF.md](HANDOFF.md)** for setup, the reproducible demo, and current verification evidence. [START_HERE.md](START_HERE.md) is the short entry point. The project is published on GitHub with CI, scheduled/triggered retraining and image publishing all passing; host deployment is the remaining step. The project includes a trained release and its report. The raw snapshot is optional for serving and needed for exact retraining.
+**Start with [HANDOFF.md](HANDOFF.md)** for setup, the reproducible demo, and current verification evidence. [START_HERE.md](START_HERE.md) is the short entry point, and [HOW_TO_USE.md](HOW_TO_USE.md) is a plain-English guide to running and clicking through the app. The project is published on GitHub with CI, scheduled/triggered retraining and image publishing all passing; host deployment is the remaining step. The project includes a trained release and its report. The raw snapshot is optional for serving and needed for exact retraining.
 
 ## Results from the included release
 

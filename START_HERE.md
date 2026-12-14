@@ -1,6 +1,6 @@
 # Start GridShift AI
 
-Open [HANDOFF.md](HANDOFF.md) for the complete ZIP guide, latest verification, troubleshooting, and Phase 2 checklist. Open the extracted project folder in VS Code, then open a PowerShell terminal at that folder. The accepted release runs historical replay without the raw NESO CSV.
+New to the app and just want to run it and click around? Read [HOW_TO_USE.md](HOW_TO_USE.md) — a plain-English guide to the interface. Open [HANDOFF.md](HANDOFF.md) for the complete ZIP guide, latest verification, troubleshooting, and Phase 2 checklist. Open the extracted project folder in VS Code, then open a PowerShell terminal at that folder. The accepted release runs historical replay without the raw NESO CSV.
 
 ## 1. Run a verified scheduling example
 
