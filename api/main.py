@@ -69,6 +69,11 @@ def create_app(root=REGISTRY):
         lifespan=lifespan,
         description="Great Britain carbon intensity forecasting and workload scheduling. All times are UTC.",
     )
+    # Defaults so the app also works on serverless platforms that do not run ASGI lifespan
+    # events (e.g. Vercel): the first request then loads the model lazily via service().
+    app.state.grid = None
+    app.state.version = None
+    app.state.checked = 0.0
 
     def service():
         with guard:

@@ -1,0 +1,10 @@
+# Slim dependency set for the Vercel serverless API ONLY.
+# The serving path needs just these: the model's scaler/PCA stats are stored as
+# plain arrays, so scikit-learn is not needed to make predictions, and the live
+# NESO fetch uses the standard library (urllib), so requests is not needed.
+# The full project stack (streamlit, prefect, plotly, pandas, ...) lives in the
+# repo-root requirements.txt and is intentionally NOT installed here.
+numpy==2.2.6
+fastapi==0.115.12
+pydantic==2.11.5
+python-multipart==0.0.20

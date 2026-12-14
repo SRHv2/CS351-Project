@@ -1,0 +1,18 @@
+# Keep the Vercel upload lean: only the API function, the src package and the
+# active model are needed. In particular, exclude the repo-root requirements.txt
+# so Vercel installs the slim api/requirements.txt instead of the full stack.
+requirements.txt
+dashboard/
+flows/
+scripts/
+tests/
+notebooks/
+docs/
+data/
+reports/figures/
+*.md
+.github/
+Dockerfile
+docker-compose.yml
+.venv-linux/
+__pycache__/
