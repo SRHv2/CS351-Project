@@ -49,7 +49,7 @@ flowchart TD
   Gate -->|No| Reject["Preserve active pointer and log failure"]
 ```
 
-Transient acquisition errors retry twice. A failed stage is recorded in the local workflow status, with an optional Discord notification. The numerical runner executes the same stages without an orchestration service.
+Transient acquisition errors retry twice. A failed stage is recorded in the local workflow status, with an optional email notification. The numerical runner executes the same stages without an orchestration service.
 
 ## GitHub Actions CI/CD
 

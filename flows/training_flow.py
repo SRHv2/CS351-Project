@@ -1,8 +1,9 @@
 import argparse
 import logging
 import os
+import smtplib
+from email.message import EmailMessage
 from pathlib import Path
-import requests
 from prefect import flow, task
 from prefect.cache_policies import NO_CACHE
 from prefect.runtime import flow_run
@@ -45,19 +46,37 @@ reports = stage("Generate evaluation figures", p.report)
 release = stage("Promote accepted version", p.finish)
 
 
+def send_email(subject, body):
+    """Send a notification email over SMTP (e.g. Gmail). Returns False when no
+    credentials are configured, so the flow runs fine without notifications set up."""
+    user = os.environ.get("EMAIL_USER")
+    password = os.environ.get("EMAIL_PASSWORD")
+    if not (user and password):
+        return False
+    host = os.environ.get("SMTP_HOST", "smtp.gmail.com")
+    port = int(os.environ.get("SMTP_PORT", "587"))
+    message = EmailMessage()
+    message["Subject"] = subject
+    message["From"] = user
+    message["To"] = os.environ.get("EMAIL_TO", user)
+    message.set_content(body)
+    with smtplib.SMTP(host, port, timeout=15) as server:
+        server.starttls()
+        server.login(user, password)
+        server.send_message(message)
+    return True
+
+
 def notify(state, message):
     p.status(state, "Prefect", message, flow_run_id=flow_run.id)
     log.info("%s: %s", state, message)
     if state == "running":
         return
-    hook = os.environ.get("DISCORD_WEBHOOK_URL")
-    if hook:
-        try:
-            requests.post(
-                hook, json={"content": f"GridShift training {state}: {message[:450]}"}, timeout=6
-            ).raise_for_status()
-        except requests.RequestException:
-            log.warning("Webhook delivery failed; workflow status recorded locally")
+    try:
+        if send_email(f"GridShift training {state}", message[:1500]):
+            log.info("Notification email sent (%s)", state)
+    except (OSError, smtplib.SMTPException) as exc:
+        log.warning("Email notification failed (%s); workflow status recorded locally", type(exc).__name__)
 
 
 @flow(name="gridshift-training", persist_result=False)

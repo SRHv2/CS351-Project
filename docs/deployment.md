@@ -17,7 +17,7 @@ $env:PREFECT_API_URL='http://127.0.0.1:4200/api'
 .\.venv311\Scripts\python.exe -m flows.training_flow --serve
 ```
 
-The local deployment registers a weekly Sunday 03:00 UTC cron schedule. Keep the serving process running. Add `--refresh` to fetch current snapshots automatically. The training filter stays fixed at 2023–2025 for the academic experiment. Transient acquisition errors can retry twice at ten-second intervals. A malformed schema fails immediately. Set `DISCORD_WEBHOOK_URL` only when external notifications are authorized. Prefect writes local workflow status and flow run IDs whether or not a webhook is configured. For separate model and report outputs set `GRIDSHIFT_MODELS` and `GRIDSHIFT_REPORTS` before starting the flow. Direct Python runs record their own runner name in the same status format.
+The local deployment registers a weekly Sunday 03:00 UTC cron schedule. Keep the serving process running. Add `--refresh` to fetch current snapshots automatically. The training filter stays fixed at 2023–2025 for the academic experiment. Transient acquisition errors can retry twice at ten-second intervals. A malformed schema fails immediately. Set `EMAIL_USER`, `EMAIL_PASSWORD` and `EMAIL_TO` only when email notifications are authorized. Prefect writes local workflow status and flow run IDs whether or not email is configured. For separate model and report outputs set `GRIDSHIFT_MODELS` and `GRIDSHIFT_REPORTS` before starting the flow. Direct Python runs record their own runner name in the same status format.
 
 ## GitHub Actions and release permissions
 
@@ -40,8 +40,14 @@ The publish job needs package-write permission; the deploy job needs only packag
 
 ## Notification evidence (success and failure)
 
-`flows/training_flow.py` posts a Discord message on both success and failure via `notify()`; `train.yml` passes the `DISCORD_WEBHOOK_URL` secret to the training step. To capture evidence:
+`flows/training_flow.py` emails on both success and failure via `notify()` → `send_email()` (SMTP, Gmail by default); `train.yml` passes the `EMAIL_USER`, `EMAIL_PASSWORD` and `EMAIL_TO` secrets to the training step. Without credentials the flow runs normally and simply skips the email.
 
-- **Set the secret.** Add `DISCORD_WEBHOOK_URL` as a GitHub Actions secret (and/or in a local `.env`).
-- **Success message.** Run `train.yml` (or locally `DISCORD_WEBHOOK_URL=<url> python -m flows.training_flow`); on promotion it posts `GridShift training success: <version>`.
-- **Failure message.** Point the flow at a malformed file so a stage raises: `DISCORD_WEBHOOK_URL=<url> python -m flows.training_flow --path bad.csv`. The validate stage fails and `notify("failure", …)` posts the error. Screenshot both messages.
+**Gmail setup.** Email login needs a **Gmail App Password**, not your normal password:
+1. Turn on 2-Step Verification on the Google account (myaccount.google.com → Security).
+2. Create an App Password (Security → App passwords) — a 16-character code.
+3. Use the Gmail address as `EMAIL_USER`, the App Password as `EMAIL_PASSWORD`, and the recipient as `EMAIL_TO` (can be the same address). Defaults `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=587` suit Gmail.
+
+**Capture evidence:**
+- **Set the secrets.** Add `EMAIL_USER`, `EMAIL_PASSWORD`, `EMAIL_TO` as GitHub Actions secrets (and/or in a local `.env`).
+- **Success email.** Run `train.yml` (or locally `EMAIL_USER=… EMAIL_PASSWORD=… EMAIL_TO=… python -m flows.training_flow`); on promotion it emails `GridShift training success: <version>`.
+- **Failure email.** Point the flow at a malformed file so a stage raises: `EMAIL_USER=… EMAIL_PASSWORD=… EMAIL_TO=… python -m flows.training_flow --path bad.csv`. The validate stage fails and `notify("failure", …)` emails the error. Screenshot both emails.

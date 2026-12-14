@@ -45,7 +45,9 @@ services:
     command: ["python","-m","flows.training_flow"]
     environment:
       PREFECT_API_URL: http://prefect:4200/api
-      DISCORD_WEBHOOK_URL: ${DISCORD_WEBHOOK_URL:-}
+      EMAIL_USER: ${EMAIL_USER:-}
+      EMAIL_PASSWORD: ${EMAIL_PASSWORD:-}
+      EMAIL_TO: ${EMAIL_TO:-}
     volumes: ["./data:/app/data", "./models:/app/models", "./reports:/app/reports"]
     depends_on:
       prefect:

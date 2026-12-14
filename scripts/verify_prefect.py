@@ -30,7 +30,8 @@ def main():
     env = {
         "GRIDSHIFT_MODELS": str(registry),
         "GRIDSHIFT_REPORTS": str(reports),
-        "DISCORD_WEBHOOK_URL": "",
+        "EMAIL_USER": "",
+        "EMAIL_PASSWORD": "",
         "PREFECT_SERVER_ANALYTICS_ENABLED": "false",
     }
 

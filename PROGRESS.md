@@ -76,3 +76,10 @@
 - **Confirmed Discord notifications end to end.** `notify()` posts on success and failure; `train.yml` passes the `DISCORD_WEBHOOK_URL` secret. Verified the failure path fires (local run against a malformed CSV with an unreachable webhook logged "Webhook delivery failed" — i.e. the POST was attempted). Documented how to capture a success and a failure message in `docs/deployment.md`. User to add the webhook secret and screenshot both.
 - **DeepChecks substitution stated.** Added a line in PROJECT_SPEC, README, deployment.md and the viva guide that PSI drift + the pytest suite are the open-source equivalent the statement permits, in place of DeepChecks.
 - Synced README, PROJECT_SPEC, HANDOFF, deployment.md, viva_guide and the Code Guide PDF. `pytest -q` 43 passed; workflow YAML validates.
+
+### Switched notifications from Discord to email (Gmail SMTP) — 2026-12-14 UTC
+
+- Replaced the Discord webhook in `flows/training_flow.py` with `send_email()` over SMTP (stdlib `smtplib`/`email`, defaults to Gmail `smtp.gmail.com:587` + STARTTLS). `notify()` now emails on success and failure; it skips cleanly when `EMAIL_USER`/`EMAIL_PASSWORD` are unset and catches send errors without failing the flow. Removed the `requests` import from the flow.
+- Config via `EMAIL_USER`, `EMAIL_PASSWORD` (Gmail **App Password**, not the login password), `EMAIL_TO`, optional `SMTP_HOST`/`SMTP_PORT`. Updated `train.yml` secrets, `docker-compose.yml` train service env, `.env.example`, and `scripts.verify_prefect` (suppresses email in the sandbox).
+- Verified: no creds → `send_email` returns False (skips); bad creds/unreachable SMTP → raised error caught by `notify`. `pytest -q` 43 passed; `verify_prefect` success+failure both pass with email disabled.
+- Updated docs (deployment.md with Gmail App Password steps, architecture.md, HANDOFF, Code Guide PDF). User will add the Gmail App Password secrets and capture a success + failure email.
