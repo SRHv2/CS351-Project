@@ -1,7 +1,7 @@
 {
   "state": "success",
-  "runner": "local Python",
-  "message": "20261214T154350Z-2123e921",
-  "flow_run_id": null,
-  "timestamp": "2026-12-14T15:44:05.958911+00:00"
+  "runner": "Prefect",
+  "message": "20261214T154941Z-2c62b955",
+  "flow_run_id": "044ebdf6-dd06-4bb0-b57b-2562f20b422b",
+  "timestamp": "2026-12-14T15:50:05.219042+00:00"
 }
