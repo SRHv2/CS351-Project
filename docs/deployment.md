@@ -27,13 +27,21 @@ The repository is published on GitHub `main` with code, workflows and the accept
 |---|---|
 | `ci.yml` | Push, PR and reusable workflow. Installs pins, runs pip check, Ruff and pytest, validates the accepted model, builds and health-checks the two web services. |
 | `train.yml` | Real-data training with Prefect, release gates (including the `drift_stable` drift gate) and smoke test. Runs weekly, on training-code changes, and on manual dispatch. Uploads candidate evidence and models to the workflow run; promotion is human-in-the-loop — review the artifact and select its accepted bundle for a later published image. |
-| `cd.yml` | Manual release from the default branch, after repeating CI. Publishes a GHCR image. Deploys only with the deploy input, repository opt-in and configured protected runner. |
+| `cd.yml` | Manual release from the default branch, after repeating CI. Publishes a GHCR image, then (deploy input, default on) **deploys the published image on the GitHub hosted runner**: logs in to GHCR, pulls the digest, brings up `compose.release.yml`, waits for both health checks, records the pull-to-ready time to the run summary, and tears down. A rollout that fails its health checks is torn down rather than left serving. |
 
-Configure the `registry` and `production` GitHub environments with required reviewers, package-write permission for the release workflow, and read permission for the trusted runtime to pull private GHCR images. The deploy job requires a Linux self-hosted runner labelled `gridshift`, Docker Compose v2+ with `--wait`, and repository variable `ENABLE_GRIDSHIFT_DEPLOY=true`. Keep production workflow files on a protected default branch. A failed rollout restores the previous running digest where one exists.
+The publish job needs package-write permission; the deploy job needs only package-read and logs in to GHCR with the automatic `GITHUB_TOKEN`. The deploy job runs on GitHub's hosted runner — no self-hosted runner or `ENABLE_GRIDSHIFT_DEPLOY` variable is required. Keep workflow files on a protected default branch. The CI deployment is ephemeral and verifies the published image end to end; a persistent public host (for example a free PaaS) is optional future work and would need the student's account and authorization.
 
 ## Repeatable deployment verification
 
 1. Record the commit, image digest, model version and timestamp when triggering CI. Download the JUnit test record.
 2. Verify `/health`, the Streamlit health endpoint, one forecast and one schedule. Confirm the model version matches the proposed release.
-3. Measure elapsed build-to-ready time for a cold run and a cached run before reporting deployment speed. No speed improvement was measured in the original environment.
-4. To restore a model, stop training and select an earlier checksum-verified version in `models/active.json`, then restart the API. Release Compose can redeploy a previously approved image digest. Remote publishing and hosting require the student's configuration and authorization.
+3. Deployment speed is now recorded automatically: the `cd.yml` deploy job prints the pull-to-both-services-healthy time to the run summary. Compare that CI figure against a manual local `docker compose up --build` to report the CI/CD speed difference.
+4. To restore a model, stop training and select an earlier checksum-verified version in `models/active.json`, then restart the API. Release Compose can redeploy a previously approved image digest. A persistent public host requires the student's configuration and authorization.
+
+## Notification evidence (success and failure)
+
+`flows/training_flow.py` posts a Discord message on both success and failure via `notify()`; `train.yml` passes the `DISCORD_WEBHOOK_URL` secret to the training step. To capture evidence:
+
+- **Set the secret.** Add `DISCORD_WEBHOOK_URL` as a GitHub Actions secret (and/or in a local `.env`).
+- **Success message.** Run `train.yml` (or locally `DISCORD_WEBHOOK_URL=<url> python -m flows.training_flow`); on promotion it posts `GridShift training success: <version>`.
+- **Failure message.** Point the flow at a malformed file so a stage raises: `DISCORD_WEBHOOK_URL=<url> python -m flows.training_flow --path bad.csv`. The validate stage fails and `notify("failure", …)` posts the error. Screenshot both messages.

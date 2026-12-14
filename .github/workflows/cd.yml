@@ -3,9 +3,9 @@ on:
   workflow_dispatch:
     inputs:
       deploy:
-        description: Deploy this release to the configured self-hosted runner
+        description: Deploy the published image on the GitHub runner and verify it
         type: boolean
-        default: false
+        default: true
 permissions:
   contents: read
 jobs:
@@ -37,29 +37,45 @@ jobs:
           push: true
           tags: ${{ steps.image.outputs.name }}:${{ github.sha }}
   deploy:
-    if: inputs.deploy && vars.ENABLE_GRIDSHIFT_DEPLOY == 'true'
+    if: inputs.deploy
     needs: publish
-    environment: production
-    runs-on: [self-hosted, linux, gridshift]
-    concurrency: gridshift-production
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    concurrency: gridshift-deploy
     env:
       GRIDSHIFT_IMAGE: ${{ needs.publish.outputs.image }}
     steps:
       - uses: actions/checkout@v4
-      - name: Roll out and verify services
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Deploy the published image and measure time to ready
         shell: bash
         run: |
           set -euo pipefail
-          old=$(docker compose -f compose.release.yml ps -q api)
-          previous=""
-          if [[ -n "$old" ]]; then previous=$(docker inspect --format '{{.Config.Image}}' "$old"); fi
+          echo "Deploying $GRIDSHIFT_IMAGE"
+          start=$(date +%s%3N)
           docker compose -f compose.release.yml pull
           if ! docker compose -f compose.release.yml up -d --wait --wait-timeout 180; then
-            if [[ -n "$previous" ]]; then
-              GRIDSHIFT_IMAGE="$previous" docker compose -f compose.release.yml up -d --wait
-            else
-              docker compose -f compose.release.yml down
-            fi
+            # Health-gated rollout: a release that fails its checks is torn down rather
+            # than left serving. (No prior release exists on an ephemeral CI runner.)
+            echo "Rollout failed its health checks; tearing down."
+            docker compose -f compose.release.yml logs
+            docker compose -f compose.release.yml down
             exit 1
           fi
+          ready_ms=$(( $(date +%s%3N) - start ))
           curl -fsS http://localhost:8000/health
+          curl -fsS http://localhost:8501/_stcore/health
+          {
+            echo "## Deployment"
+            echo "- Image: \`$GRIDSHIFT_IMAGE\`"
+            echo "- Pull-to-both-services-healthy: **${ready_ms} ms**"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Tear down
+        if: always()
+        run: docker compose -f compose.release.yml down
