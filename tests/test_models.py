@@ -4,7 +4,8 @@ import unittest
 import numpy as np
 from src.config import dump
 from src.estimators import forest, logistic, predict, ridge
-from src.evaluation import drift, reg_scores
+from src.evaluation import drift, reg_scores, seasonal_reference
+from src.pipeline import drift_gate
 from src.exploration import distances, kmeans, silhouette
 from src.registry import accepted, gates, promote
 from tests.fixtures import fixture_release
@@ -47,6 +48,39 @@ class ModelChecks(unittest.TestCase):
         x = np.linspace(0, 10, 1000)[:, None]
         self.assertAlmostEqual(drift(x, x, ["feature"])[0]["psi"], 0)
         self.assertTrue(drift(x, x + 20, ["feature"])[0]["alert"])
+
+    def test_seasonal_reference_selects_matching_months(self):
+        from datetime import datetime, timezone
+
+        def ts(y, m):
+            return int(datetime(y, m, 15, tzinfo=timezone.utc).timestamp())
+
+        ref = np.array(
+            [ts(2023, m) for m in range(1, 13)] + [ts(2024, m) for m in range(1, 13)]
+        )
+        recent = np.array([ts(2025, 12), ts(2025, 11)])
+        mask = seasonal_reference(ref, recent)
+        kept = {datetime.fromtimestamp(int(t), timezone.utc).month for t in ref[mask]}
+        self.assertEqual(kept, {11, 12})
+        self.assertEqual(int(mask.sum()), 4)  # Nov and Dec of 2023 and 2024
+
+    def test_drift_gate_pass_and_fail(self):
+        def analysis(n_alert, n_total=15):
+            return {
+                "drift": [
+                    dict(feature=f"f{i}", psi=1.0, alert=i < n_alert)
+                    for i in range(n_total)
+                ]
+            }
+
+        self.assertTrue(drift_gate(analysis(3)))  # few features drift -> release allowed
+        self.assertTrue(drift_gate(analysis(5)))  # exactly one third is tolerated
+        self.assertFalse(drift_gate(analysis(6)))  # just over one third is blocked
+        self.assertFalse(drift_gate(analysis(14)))  # widespread drift -> blocked
+        self.assertFalse(drift_gate({"drift": []}))  # no drift data -> not stable
+        # features with too little data (alert=None) are ignored, not counted
+        mixed = {"drift": [dict(feature="x", psi=None, alert=None), *analysis(1, 3)["drift"]]}
+        self.assertTrue(drift_gate(mixed))
 
     def test_gate_detects_regression(self):
         records = [

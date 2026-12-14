@@ -21,12 +21,12 @@ The local deployment registers a weekly Sunday 03:00 UTC cron schedule. Keep the
 
 ## GitHub Actions and release permissions
 
-The local repository has no remote configured. After the student authorizes a GitHub repository, include code, workflows and the accepted model bundle. The raw file is excluded from Git and recoverable via the acquisition script. Review the supplied academic PDFs before publishing them externally.
+The repository is published on GitHub `main` with code, workflows and the accepted model bundle; the raw file is excluded from Git and recoverable via the acquisition script. Review the supplied academic PDFs before publishing them externally.
 
 | Workflow | Trigger and outcome |
 |---|---|
 | `ci.yml` | Push, PR and reusable workflow. Installs pins, runs pip check, Ruff and pytest, validates the accepted model, builds and health-checks the two web services. |
-| `train.yml` | Manual real-data training with Prefect, release gates and smoke test. Uploads candidate evidence and models to the workflow run. Review the artifact and select its accepted bundle for a later published image. |
+| `train.yml` | Real-data training with Prefect, release gates (including the `drift_stable` drift gate) and smoke test. Runs weekly, on training-code changes, and on manual dispatch. Uploads candidate evidence and models to the workflow run; promotion is human-in-the-loop — review the artifact and select its accepted bundle for a later published image. |
 | `cd.yml` | Manual release from the default branch, after repeating CI. Publishes a GHCR image. Deploys only with the deploy input, repository opt-in and configured protected runner. |
 
 Configure the `registry` and `production` GitHub environments with required reviewers, package-write permission for the release workflow, and read permission for the trusted runtime to pull private GHCR images. The deploy job requires a Linux self-hosted runner labelled `gridshift`, Docker Compose v2+ with `--wait`, and repository variable `ENABLE_GRIDSHIFT_DEPLOY=true`. Keep production workflow files on a protected default branch. A failed rollout restores the previous running digest where one exists.

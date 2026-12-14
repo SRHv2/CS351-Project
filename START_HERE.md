@@ -51,7 +51,7 @@ The Prefect verification command uses the raw NESO CSV and copies the active rel
 
 The installed numerical stack also runs `python -m scripts.train_all`, `python -m scripts.check`, and `python -m scripts.smoke_test`. These commands exercise the shared stages and inference core. They require NumPy and Matplotlib. This project's [standalone browser replay](GridShift_Replay.html) opens directly as an HTML file and uses the packaged historical forecast.
 
-Docker, GitHub Actions, publication and hosting are reserved for Phase 2. The requirements matrix records what evidence is still needed.
+GitHub Actions and image publishing are done: CI passes on every push (including a container build and health check on a hosted runner), `cd.yml` published the image to GHCR, and `train.yml` retrains on a weekly schedule and on training-code changes. Host deployment, a deployment-speed measurement, a successful live-provider response and a browser walkthrough remain; the requirements matrix records what evidence is still needed. On Linux, replace `.\.venv311\Scripts\python.exe` above with your environment's `python` (for example `.venv-linux/bin/python`).
 
 ## What to open for the viva
 

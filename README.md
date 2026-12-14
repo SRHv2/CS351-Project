@@ -4,7 +4,7 @@
 
 GridShift estimates the hourly carbon intensity of Great Britain’s electricity grid and schedules a flexible, constant-power workload within a user’s availability. A forecast is useful only if the selected window performs well when the actual grid outcome becomes known. The project evaluates that downstream decision as well as the forecast error.
 
-**Start with [HANDOFF.md](HANDOFF.md)** for Windows setup, the reproducible demo, current verification evidence, and the Phase 2 checklist. [START_HERE.md](START_HERE.md) is the short entry point. The project includes a trained release and its report. The raw snapshot is optional for serving and needed for exact retraining.
+**Start with [HANDOFF.md](HANDOFF.md)** for setup, the reproducible demo, and current verification evidence. [START_HERE.md](START_HERE.md) is the short entry point. The project is published on GitHub with CI, scheduled/triggered retraining and image publishing all passing; host deployment is the remaining step. The project includes a trained release and its report. The raw snapshot is optional for serving and needed for exact retraining.
 
 ## Results from the included release
 
@@ -62,5 +62,9 @@ Invoke-RestMethod http://127.0.0.1:8000/recommend/schedule -Method Post -Content
 A clean Python 3.11 environment is the target for the pinned full-stack dependencies. The latest laptop run used Python 3.11.9. The numeric implementation uses NumPy and writes plain JSON coefficients and compressed numeric arrays. Scaling uses scikit-learn StandardScaler when installed and its training-mean/population-variance equivalent in the offline execution path. The model parameters, forecast and scoring logic are shared across both paths.
 
 The local runner and Prefect call the same training functions. A versioned directory retains the dataset hash, fitted models, scaler statistics, exact metric values and figures. The service loads and checks its accepted version once. Times are UTC, power is MW, energy is kWh in the scheduler, and power is assumed constant during operation. Data publication delays, demand response, electricity prices, weather forecasts and equipment controls are outside the measured experiment. The H+24 test MAE reached 34.60 gCO₂/kWh.
+
+**Automation and release safety.** `train.yml` retrains on a weekly schedule, on training-code changes, and on manual dispatch. A `drift_stable` acceptance gate blocks a release when more than a third of features drift, measured as the held-out six-month test window against the matching calendar months of training (PSI, 0.25 alert); a normal run alerts on 3 of 15 features. Retrained bundles are published as reviewed CI artifacts — promotion to the serving release is a deliberate, human-in-the-loop step, not automatic.
+
+**Known limitations.** The temporal split dates in `src/config.py` are fixed (train 2023–2025, test to 2026-01-01), so a scheduled retrain re-fits the same history on refreshed data rather than learning new months; a rolling window is future work. The dashboard's live drift panel compares the most recent 168 hours and is inherently noisy on that small a sample, so it is for inspection, not gating. There is no recorded successful live-provider response or browser walkthrough yet, and host deployment plus a deployment-speed measurement remain to be run.
 
 [Project report](docs/GridShift_AI_Report.pdf) · [Methodology](docs/methodology.md) · [Architecture](docs/architecture.md) · [Deployment and configuration](docs/deployment.md) · [Verification log](PROGRESS.md) · [Requirements coverage](PROJECT_SPEC.md).

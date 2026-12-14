@@ -57,8 +57,10 @@ Transient acquisition errors retry twice. A failed stage is recorded in the loca
 flowchart TD
   PR["Push or pull request"] --> CI["Ruff, pytest and ML smoke"]
   CI --> Container["Build and check Compose services"]
-  Manual["Manual training"] --> Real["Train with real NESO data"]
-  Real --> Artifact["Save version and reports"]
+  Trigger["Training: weekly, on training-code change, or manual"] --> Real["Train with real NESO data"]
+  Real --> Gate2{"Drift and performance gates pass?"}
+  Gate2 -->|Yes| Artifact["Save reviewed version and reports"]
+  Gate2 -->|No| Keep["Keep active version"]
   Release["Manual release on default branch"] --> Rerun["Repeat CI checks"]
   Rerun --> GHCR["Publish approved image digest"]
   GHCR --> Approval{"Protected deployment enabled?"}
