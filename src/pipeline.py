@@ -174,10 +174,10 @@ def status(state, runner, message, flow_run_id=None):
     )
 
 
-def run(path=RAW):
+def run(path=RAW, refresh=False):
     status("running", "local Python", "Reading source")
     try:
-        parsed = read_source(acquire(Path(path)))
+        parsed = read_source(acquire(Path(path), refresh=refresh))
         prepared = preprocess(parsed)
         ds = engineering(prepared)
         trained = fit_models(*ds)
@@ -194,4 +194,6 @@ def run(path=RAW):
 
 
 if __name__ == "__main__":
-    print(json.dumps({"version": run()}))
+    import sys
+
+    print(json.dumps({"version": run(refresh="--refresh" in sys.argv)}))

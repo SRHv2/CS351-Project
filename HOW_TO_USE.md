@@ -52,38 +52,37 @@ pkill -f "uvicorn api.main"; pkill -f "streamlit run dashboard/app.py"
 
 ## 2. The dashboard — what each page does
 
-On the **left sidebar** there's a **Workspace** menu (4 pages) and an
-**Observations** dropdown.
+On the **left sidebar** there's a **"What do you want to do?"** menu (4 pages)
+and a **Data source** dropdown.
 
-**Observations dropdown (top-left):**
-- **Historical replay** (default) — uses saved real data from the end of 2025.
-  Everything works offline. **Use this for your demo.**
-- **Request live data** — tries to fetch fresh data from the internet. May fail
-  (the grid provider isn't always reachable); if it does, the app clearly says
-  so and falls back to replay. Don't rely on this for the demo.
+**Data source dropdown:**
+- **Demo data (recommended, default)** — uses saved real readings shipped with
+  the app. Works offline. **Use this for your demo.**
+- **Live grid data** — tries to fetch the newest readings from the internet. May
+  fail (the grid provider isn't always reachable); if it does, the app clearly
+  says so and falls back to demo data. Don't rely on this for the demo.
 
-### Page 1 — Grid overview
-The "what's happening on the grid" page. Shows historical carbon intensity over
-time and the generation mix (how much came from gas, wind, nuclear, etc.).
-Button: *Fetch official national observations* pulls the real UK provider's
-numbers for comparison.
-
-### Page 2 — Energy scheduler ⭐ (the main feature)
+### Page 1 — ⚡ Schedule a job (the main feature, and the default page)
 This is the headline demo. You describe a job and it finds the greenest time.
-1. Fill the form: **Energy (kWh)**, **Power (kW)**, and the **allowed hours**
-   slider.
-2. Click **Find lowest-carbon window**.
-3. It shows the recommended start time, the estimated emissions, and how much
-   you'd save vs starting immediately. It also lists **alternative windows**.
+1. Fill the form: **Energy needed (kWh)**, **Power draw (kW)**, and the **"when
+   may it run?"** slider. (Each field has a "?" with examples.)
+2. Click **Find the cleanest time**.
+3. It shows a plain headline — the best start time and roughly **what % CO₂ you
+   save** vs. running as early as possible — plus the emissions numbers and
+   other good start times.
 
-**Demo values that give a known-good result:** Energy **12**, Power **4**, full
-window → it recommends **02:00–05:00 UTC**, ~**1585 g**, about **25 g** cleaner
-than starting at midnight.
+**Demo values to try:** Energy **12**, Power **4**, full window. It recommends a
+specific low-carbon window and shows the % saved. (The exact time and numbers
+change as the model retrains on fresh data each day — that's expected.)
 
-Also here: *Find five similar training profiles* (shows past days that looked
-like this one) and *Fetch separate official 24-hour forecast*.
+Also here (in expanders): *similar past days* and the *official 24-hour
+forecast* for comparison.
 
-### Page 3 — ML laboratory
+### Page 2 — 📊 Live grid
+The "what's happening on the grid" page. Shows a rating (🟢/🟡/🔴), carbon
+intensity over the past 7 days, and the generation mix (gas, wind, nuclear…).
+
+### Page 3 — 🔬 Model insights
 The "show the data science" page. A dropdown picks what to look at:
 - **Model comparisons** — how each model scored vs simple baselines (pick
   classification or regression).
@@ -91,12 +90,12 @@ The "show the data science" page. A dropdown picks what to look at:
 - **PCA and clusters** — groups of similar grid conditions (dimensionality
   reduction + clustering).
 - **Association rules** — simple "when X, usually Y" patterns in the data.
-- At the bottom: the **scheduler backtest** (how good its past decisions were).
+- **Scheduling backtest** — how good its past decisions were.
 
-### Page 4 — MLOps monitoring
-The "is the system healthy?" page. Three parts:
+### Page 4 — 🩺 System health
+The "is the system healthy?" page, with 🟢/🟡/🔴 status. Three parts:
 - **Data quality** — counts of missing/duplicate/bad rows.
-- **Distribution drift** — whether recent data looks different from the training
+- **Model drift** — whether recent data looks different from the training
   data. Shows a per-feature table (PSI; a value ≥ 0.25 is flagged). *Note: this
   panel is meant to be a bit noisy — it's a monitor, not a pass/fail gate.*
 - **Workflow and automated checks** — last training run status and test results.
@@ -154,9 +153,12 @@ On GitHub, the **Actions** tab shows automated runs. There are three:
 - **Checks (`ci.yml`)** — runs automatically on every push. Lints the code,
   runs the 43 tests, builds the Docker containers and health-checks them. A
   green tick = everything still works.
-- **Real NESO training (`train.yml`)** — retrains the model. Runs weekly, when
-  training code changes, or when you click **Run workflow**. It uploads the new
-  model as a downloadable artifact (a human reviews it before it goes live).
+- **Real NESO training (`train.yml`)** — retrains the model. Runs **every day**,
+  when training code changes, or when you click **Run workflow**. It downloads
+  the latest grid data, retrains, and — only if the quality gates pass — saves
+  the new model, commits it back to the repo, and emails you. A bad retrain is
+  rejected and the old model keeps running. Any running app picks up a new model
+  within ~15 seconds, no restart needed.
 - **Publish and deploy (`cd.yml`)** — click **Run workflow** to build the
   Docker image, push it to GitHub's registry, then **deploy and health-check
   it** on GitHub's runners and record how long the deploy took.
@@ -177,8 +179,8 @@ everywhere. *Artifact* = a file a workflow produces for you to download.
 - **"Address already in use" / port busy:** something's already on 8000 or 8501.
   Stop it: `pkill -f "uvicorn api.main"; pkill -f "streamlit run dashboard/app.py"`
   then start again.
-- **"Request live data" fails:** expected if offline or the provider is down —
-  switch the Observations dropdown back to **Historical replay**.
+- **"Live grid data" fails:** expected if offline or the provider is down —
+  switch the Data source dropdown back to **Demo data**.
 - **Command not found / import errors:** make sure you're in the `GridShift-AI`
   folder and using `.venv-linux/bin/python` (not plain `python`).
 
@@ -186,13 +188,14 @@ everywhere. *Artifact* = a file a workflow produces for you to download.
 
 ## 7. Two-minute viva demo (do it in this order)
 
-1. **Grid overview** — "here's the real GB grid data."
-2. **Energy scheduler** — enter 12 kWh / 4 kW → *Find lowest-carbon window* →
-   point at 02:00–05:00 UTC and the saving. This is the whole point of the app.
-3. **ML laboratory** — flip through Model comparisons, PCA/clusters, Association
-   rules → "here are the seven ML tasks."
-4. **MLOps monitoring** — "data quality, drift monitoring, and the last
-   training run's status."
+1. **⚡ Schedule a job** (the landing page) — enter 12 kWh / 4 kW → *Find the
+   cleanest time* → read the headline (best start time + % CO₂ saved). This is
+   the whole point of the app.
+2. **📊 Live grid** — "here's the real GB grid data right now and over the week."
+3. **🔬 Model insights** — flip through Model comparisons, PCA/clusters,
+   Association rules → "here are the seven ML tasks."
+4. **🩺 System health** — "data quality, drift monitoring, and the last training
+   run's status — and it retrains itself daily."
 5. **http://127.0.0.1:8000/docs** — "and it's all a real API you can call."
 
 For the deeper "how the code works" and the hard viva questions, see

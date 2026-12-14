@@ -57,16 +57,18 @@ Transient acquisition errors retry twice. A failed stage is recorded in the loca
 flowchart TD
   PR["Push or pull request"] --> CI["Ruff, pytest and ML smoke"]
   CI --> Container["Build and check Compose services"]
-  Trigger["Training: weekly, on training-code change, or manual"] --> Real["Train with real NESO data"]
+  Trigger["Training: daily, on training-code change, or manual"] --> Real["Download latest NESO data and train"]
   Real --> Gate2{"Drift and performance gates pass?"}
-  Gate2 -->|Yes| Artifact["Save reviewed version and reports"]
+  Gate2 -->|Yes| Promote["Promote, commit model to repo, email success"]
   Gate2 -->|No| Keep["Keep active version"]
+  Promote --> Reload["Running servers hot-reload within ~15 s"]
   Release["Manual release on default branch"] --> Rerun["Repeat CI checks"]
   Rerun --> GHCR["Publish approved image digest"]
-  GHCR --> Approval{"Protected deployment enabled?"}
-  Approval -->|Yes| Host["Trusted host pulls and checks health"]
-  Host -->|Failure| Rollback["Restore previous digest"]
+  GHCR --> Host["Hosted runner pulls, deploys, checks health, records deploy time"]
+  Host -->|Failure| Rollback["Tear down; keep previous"]
 ```
+
+A promoted model reaches clients two ways: the daily run commits it back to the repository (so anyone pulling or redeploying gets it), and any already-running API re-checks the active-model pointer every ~15 seconds and swaps in a new accepted version without a restart (`api/main.py`).
 
 ## Container topology
 

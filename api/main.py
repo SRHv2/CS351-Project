@@ -2,8 +2,9 @@ from contextlib import asynccontextmanager
 from datetime import datetime
 import json
 import logging
+import threading
 from typing import Annotated, Literal
-from time import perf_counter
+from time import monotonic, perf_counter
 
 from fastapi import Depends, FastAPI, File, HTTPException, Query, Request, UploadFile
 from fastapi.responses import JSONResponse
@@ -15,6 +16,10 @@ from src.service import Service
 
 Mode = Literal["replay", "live"]
 logger = logging.getLogger("uvicorn.error")
+# How often a running server re-checks the active-model pointer. A daily retrain promotes a
+# new version; within this many seconds any running instance swaps it in with no restart, so
+# everyone using the system sees the newest model automatically.
+RELOAD_SECONDS = 15
 
 
 class Prediction(BaseModel):
@@ -36,13 +41,26 @@ class Workload(BaseModel):
 
 
 def create_app(root=REGISTRY):
-    @asynccontextmanager
-    async def lifespan(app):
+    guard = threading.Lock()
+
+    def load():
         try:
-            app.state.grid = Service(root)
+            grid = Service(root)
+            return grid, grid.manifest["version"]
         except (FileNotFoundError, ValueError, OSError) as exc:
             logger.error(json.dumps({"event": "release_unavailable", "reason": str(exc)}))
-            app.state.grid = None
+            return None, None
+
+    def pointer_version():
+        try:
+            return json.loads((root / "active.json").read_text())["version"]
+        except (OSError, ValueError, KeyError):
+            return None
+
+    @asynccontextmanager
+    async def lifespan(app):
+        app.state.grid, app.state.version = load()
+        app.state.checked = monotonic()
         yield
 
     app = FastAPI(
@@ -53,9 +71,22 @@ def create_app(root=REGISTRY):
     )
 
     def service():
-        if app.state.grid is None:
+        with guard:
+            due = monotonic() - app.state.checked >= RELOAD_SECONDS
+            if due or app.state.grid is None:
+                app.state.checked = monotonic()
+                latest = pointer_version()
+                if app.state.grid is None or (latest and latest != app.state.version):
+                    grid, version = load()
+                    if grid is not None and version != app.state.version:
+                        app.state.grid, app.state.version = grid, version
+                        logger.info(json.dumps({"event": "model_reloaded", "version": version}))
+                    elif grid is not None:
+                        app.state.grid = grid
+            grid = app.state.grid
+        if grid is None:
             raise HTTPException(503, "No readable accepted model version")
-        return app.state.grid
+        return grid
 
     Grid = Annotated[Service, Depends(service)]
 

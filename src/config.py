@@ -14,10 +14,22 @@ MIX = ["GAS", "COAL", "NUCLEAR", "WIND", "WIND_EMB", "HYDRO", "IMPORTS", "BIOMAS
 SHARES = [s + "_perc" for s in MIX]
 TARGET = "CARBON_INTENSITY"
 FIELDS = [TARGET, "GENERATION", "RENEWABLE_perc", "FOSSIL_perc", *SHARES]
-START, VALID, TEST, END = [
-    int(datetime.fromisoformat(d).replace(tzinfo=timezone.utc).timestamp())
-    for d in ("2023-01-01", "2025-01-01", "2025-07-01", "2026-01-01")
-]
+def _epoch(text):
+    return int(datetime.fromisoformat(text).replace(tzinfo=timezone.utc).timestamp())
+
+
+# Rolling, chronological split with an expanding training window. Training keeps every hour
+# from START onward; the most recent TEST_DAYS are held out for the final test, and the
+# TEST_DAYS before that are the validation window used only for model selection. END
+# defaults to the current whole hour, so each scheduled retrain advances the windows and
+# pulls in the newest NESO observations automatically. Any bound can be pinned with an
+# environment variable for a reproducible one-off run or for tests.
+TEST_DAYS = int(os.environ.get("GRIDSHIFT_TEST_DAYS", "180"))
+VALID_DAYS = int(os.environ.get("GRIDSHIFT_VALID_DAYS", "180"))
+START = _epoch(os.environ.get("GRIDSHIFT_START", "2023-01-01"))
+END = int(os.environ.get("GRIDSHIFT_END", str(int(datetime.now(timezone.utc).timestamp()) // 3600 * 3600)))
+TEST = END - TEST_DAYS * 86400
+VALID = TEST - VALID_DAYS * 86400
 
 
 def iso(t):

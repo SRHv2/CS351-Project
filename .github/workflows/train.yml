@@ -2,19 +2,22 @@ name: Real NESO training
 on:
   workflow_dispatch:
   schedule:
-    # Retrain weekly on fresh NESO observations (Mondays 03:00 UTC).
-    - cron: "0 3 * * 1"
+    # Retrain every day at 03:00 UTC on the latest NESO observations. Each run advances the
+    # rolling train/validation/test split and ingests the newest data automatically.
+    - cron: "0 3 * * *"
   push:
     branches: [main]
     paths:
-      # Retrain automatically whenever the training code or its dependencies change.
+      # Also retrain whenever the training code or its dependencies change.
       - "src/**"
       - "flows/**"
       - "scripts/train_all.py"
       - "requirements.txt"
       - ".github/workflows/train.yml"
 permissions:
-  contents: read
+  # Write access lets the daily run commit the freshly accepted model back to the repository,
+  # so every reader (and any running server, via hot-reload) picks up the newest model.
+  contents: write
 jobs:
   training:
     runs-on: ubuntu-latest
@@ -27,12 +30,28 @@ jobs:
           cache: pip
       - run: pip install -r requirements.txt && pip check
       - run: python -m pytest -q
-      - run: python -m flows.training_flow
+      # --refresh downloads the latest NESO snapshot before training. Training promotes a new
+      # version only if every acceptance gate passes, so a bad retrain leaves the old model live.
+      - run: python -m flows.training_flow --refresh
         env:
           EMAIL_USER: ${{ secrets.EMAIL_USER }}
           EMAIL_PASSWORD: ${{ secrets.EMAIL_PASSWORD }}
           EMAIL_TO: ${{ secrets.EMAIL_TO }}
       - run: python -m scripts.smoke_test
+      - name: Commit refreshed model
+        if: github.event_name != 'pull_request'
+        run: |
+          # Keep only the most recent versions to bound repository size (active stays, it is newest).
+          ls -1d models/*/ | sort | head -n -7 | xargs -r rm -rf
+          git config user.name "gridshift-trainer[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A models reports
+          if git diff --cached --quiet; then
+            echo "No model changes to commit."
+          else
+            git commit -m "Daily model refresh on latest NESO data [skip ci]"
+            git push
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: real-data-release

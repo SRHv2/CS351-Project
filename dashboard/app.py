@@ -7,14 +7,36 @@ import streamlit as st
 
 BASE = os.environ.get("GRIDSHIFT_API", "http://127.0.0.1:8000")
 st.set_page_config(page_title="GridShift AI", page_icon="⚡", layout="wide")
-st.sidebar.title("GridShift AI")
-area = st.sidebar.radio("Workspace", ["Grid overview", "Energy scheduler", "ML laboratory", "MLOps monitoring"])
+
+PAGES = {
+    "⚡ Schedule a job": "scheduler",
+    "📊 Live grid": "overview",
+    "🔬 Model insights": "lab",
+    "🩺 System health": "health",
+}
+BLURB = {
+    "scheduler": "Tell us about an electricity job and we'll find the cleanest time in the next 24 hours to run it.",
+    "overview": "See how clean or dirty Great Britain's electricity is right now and over the past week.",
+    "lab": "A look under the hood at the machine-learning models and how well they perform.",
+    "health": "Is the system healthy? Data quality, model drift, and the last training run.",
+}
+
+st.sidebar.title("⚡ GridShift AI")
+st.sidebar.caption("Carbon-aware scheduling for the GB electricity grid.")
+choice = st.sidebar.radio("What do you want to do?", list(PAGES))
+area = PAGES[choice]
+st.sidebar.divider()
 mode = st.sidebar.selectbox(
-    "Observations",
+    "Data source",
     ["replay", "live"],
-    format_func=lambda x: {"replay": "Historical replay", "live": "Request live data"}[x],
+    format_func=lambda x: {"replay": "Demo data (recommended)", "live": "Live grid data"}[x],
+    help=(
+        "Demo data uses saved real readings shipped with the app — it always works and is best "
+        "for a walkthrough. Live tries to fetch the newest readings from the national grid; it "
+        "needs internet and quietly falls back to demo data if the grid can't be reached."
+    ),
 )
-st.sidebar.caption("Great Britain · All times UTC")
+st.sidebar.caption("📍 Great Britain · 🕒 all times in UTC")
 
 
 def api(route, params=None, body=None, optional=False):
@@ -33,7 +55,7 @@ def api(route, params=None, body=None, optional=False):
                 msg = exc.response.json().get("detail", msg)
             except ValueError:
                 pass
-        st.error(f"GridShift API: {msg}")
+        st.error(f"Couldn't reach the GridShift service: {msg}")
         if optional:
             return None
         st.stop()
@@ -45,55 +67,74 @@ def chart(fig):
 
 
 def source(record):
-    st.caption(record["source"] + " · " + record.get("origin", record.get("interval_end", "")))
-    age = record.get("observation_age_hours", record.get("age_hours"))
-    if age is not None:
-        label = "Archive age" if record["source"] == "Historical replay" else "Observation age"
-        st.caption(f"{label} · {age:g} hours")
+    tag = "📼 Demo data" if record["source"] == "Historical replay" else "🛰️ Live grid data"
+    st.caption(tag + " · as of " + record.get("origin", record.get("interval_end", "")) + " UTC")
     if record.get("fallback_reason"):
-        st.warning("Showing historical replay. " + record["fallback_reason"])
+        st.warning("Live data wasn't available, so this is demo data instead. (" + record["fallback_reason"] + ")")
 
 
-if area == "Grid overview":
-    st.title("Grid overview")
-    g = api("/grid/current", {"mode": mode})
-    source(g)
-    cols = st.columns(3)
-    cols[0].metric("Grid carbon intensity", f"{g['intensity']:.1f} gCO₂/kWh")
-    cols[1].metric("Renewable generation", f"{g['renewable_share']:.1f}%")
-    cols[2].metric("Observed hour ending", g["interval_end"][11:16] + " UTC")
-    c1, c2 = st.columns([3, 2])
-    with c1:
-        st.subheader("Historical carbon intensity")
-        # The archive is explicitly dated even when the user requests current conditions.
-        params = {"hours": 168}
-        if g["source"] == "Historical replay":
-            params["end"] = g["interval_end"]
-        frame = pd.DataFrame(api("/grid/history", params))
-        chart(px.line(frame, x="start", y="intensity", labels={"start": "UTC", "intensity": "gCO₂/kWh"}))
-    with c2:
-        st.subheader("Generation mix")
-        df = pd.DataFrame(g["mix"].items(), columns=["Fuel", "Share (%)"]).sort_values("Share (%)")
-        chart(px.bar(df, x="Share (%)", y="Fuel", orientation="h"))
-    if st.button("Fetch official national observations"):
-        official = api("/grid/official", {"kind": "current"}, optional=True)
-        if official is not None:
-            st.json(official)
-elif area == "Energy scheduler":
-    st.title("Energy scheduler")
+st.title(choice)
+st.caption(BLURB[area])
+
+# ---------------------------------------------------------------- Schedule a job
+if area == "scheduler":
+    st.info(
+        "**How it works:** 1) describe your electricity job below → 2) the model forecasts the grid's "
+        "carbon intensity for the next 24 hours → 3) we pick the start time that produces the least CO₂."
+    )
     fc = api("/forecast", {"mode": mode})
     source(fc)
-    st.caption(fc["model"] + " · Trained project forecast · gCO₂/kWh")
-    chart(px.line(pd.DataFrame(fc["intervals"]), x="start", y="intensity", markers=True))
+    with st.expander("What is this forecast?"):
+        st.write(
+            "The line below is our model's prediction of grid **carbon intensity** "
+            "(grams of CO₂ per kWh of electricity) for each of the next 24 hours. Lower is cleaner. "
+            "Running your job during a dip means the same work causes less pollution."
+        )
+    chart(
+        px.line(
+            pd.DataFrame(fc["intervals"]),
+            x="start",
+            y="intensity",
+            markers=True,
+            labels={"start": "Hour (UTC)", "intensity": "gCO₂/kWh (lower is cleaner)"},
+        )
+    )
+
     origin = datetime.fromisoformat(fc["origin"])
     first = 1 if fc["source"].startswith("Live") and origin < datetime.now(timezone.utc) else 0
+    st.subheader("Describe your job")
     with st.form("workload"):
         a, b, c = st.columns(3)
-        energy = a.number_input("Energy (kWh)", min_value=0.01, value=12.0)
-        power = b.number_input("Power (kW)", min_value=0.01, value=4.0)
-        cap = c.number_input("Maximum duration (hours)", min_value=0.01, max_value=24.0, value=24.0)
-        window = st.slider("Allowed hours after forecast origin", min_value=first, max_value=24, value=(first, 24))
-        submit = st.form_submit_button("Find lowest-carbon window", type="primary")
+        energy = a.number_input(
+            "Energy needed (kWh)",
+            min_value=0.01,
+            value=12.0,
+            help="Total electricity the job uses. Examples: a dishwasher ≈ 1.5, a tumble dryer ≈ 2.5, "
+            "charging an electric car ≈ 40.",
+        )
+        power = b.number_input(
+            "Power draw (kW)",
+            min_value=0.01,
+            value=4.0,
+            help="How fast it pulls power. Energy ÷ Power = how many hours it runs. "
+            "Example: 12 kWh at 4 kW runs for 3 hours.",
+        )
+        cap = c.number_input(
+            "Max time per run (hours)",
+            min_value=0.01,
+            max_value=24.0,
+            value=24.0,
+            help="The longest a single run is allowed to take. Leave at 24 if it doesn't matter.",
+        )
+        window = st.slider(
+            "When may it run? (hours from now)",
+            min_value=first,
+            max_value=24,
+            value=(first, 24),
+            help="The earliest and latest hours (counting from the forecast start) the job may run between.",
+        )
+        submit = st.form_submit_button("🔎 Find the cleanest time", type="primary")
+
     if submit:
         actual_mode = "replay" if fc["source"] == "Historical replay" else "live"
         body = dict(
@@ -109,43 +150,90 @@ elif area == "Energy scheduler":
             body["origin"] = fc["origin"]
         r = api("/recommend/schedule", body=body, optional=True)
         if r is not None:
-            choice = r["recommended"]
+            choice_r = r["recommended"]
             baseline = r["earliest_feasible"]
-            a, b = st.columns(2)
-            a.metric("Estimated emissions", f"{choice['emissions_g']:,.2f} g CO₂")
-            b.metric("Difference from earliest", f"{r['savings_g']:,.2f} g CO₂ lower")
-            st.write(f"Recommended start {choice['start']} · Finish {choice['completion']}")
-            st.write(
-                f"Earliest feasible run {baseline['start']} to {baseline['completion']} · "
-                f"{baseline['emissions_g']:,.2f} g CO₂"
+            pct = 100 * r["savings_g"] / baseline["emissions_g"] if baseline["emissions_g"] else 0
+            start_hhmm = choice_r["start"][11:16]
+            st.success(
+                f"✅ **Best time to start: {start_hhmm} UTC** "
+                f"({choice_r['start'][:10]}). This is about **{pct:.0f}% less CO₂** than running it "
+                f"as early as possible."
             )
-            st.subheader("Alternative windows")
+            a, b = st.columns(2)
+            a.metric("CO₂ if you run at the best time", f"{choice_r['emissions_g']:,.0f} g")
+            b.metric("CO₂ saved vs. running now", f"{r['savings_g']:,.0f} g", f"-{pct:.0f}%")
+            st.write(
+                f"🏁 Runs from **{choice_r['start'][11:16]}** to **{choice_r['completion'][11:16]} UTC**. "
+                f"The earliest you *could* run it ({baseline['start'][11:16]}) would emit "
+                f"{baseline['emissions_g']:,.0f} g."
+            )
             if r["alternatives"]:
-                table = pd.DataFrame(r["alternatives"]).drop(columns="offset")
-                st.dataframe(table.rename(columns={"emissions_g": "Estimated g CO₂"}), hide_index=True)
-            else:
-                st.caption("Only one window meets these constraints.")
-            st.caption("Estimates use average grid intensity. Realized outcomes can be higher or lower.")
-    with st.expander("Historical analogues"):
-        if st.button("Find five similar training profiles"):
+                with st.expander("Other good start times"):
+                    table = pd.DataFrame(r["alternatives"]).drop(columns="offset")
+                    st.dataframe(
+                        table.rename(columns={"emissions_g": "CO₂ (g)", "start": "Start", "completion": "Finish"}),
+                        hide_index=True,
+                    )
+            st.caption(
+                "ℹ️ Estimates assume average grid intensity during the run. Real-world emissions can differ."
+            )
+
+    with st.expander("🔁 Show me days in the past that looked similar"):
+        st.caption("Finds five historical days whose grid conditions most resembled this forecast.")
+        if st.button("Find similar past days"):
             st.dataframe(
                 api(
                     "/recommend/analogs",
                     {"origin": fc["origin"]} if fc["source"] == "Historical replay" else {"mode": "live"},
                 )
             )
-    if st.button("Fetch separate official 24-hour forecast"):
-        official = api("/grid/official", {"kind": "forecast"}, optional=True)
-        if official is not None:
-            st.json(official)
-elif area == "ML laboratory":
-    st.title("Machine learning laboratory")
+    with st.expander("📑 Compare with the official national 24-hour forecast"):
+        if st.button("Fetch official forecast"):
+            official = api("/grid/official", {"kind": "forecast"}, optional=True)
+            if official is not None:
+                st.json(official)
+
+# ---------------------------------------------------------------- Live grid
+elif area == "overview":
+    g = api("/grid/current", {"mode": mode})
+    source(g)
+    cols = st.columns(3)
+    cols[0].metric(
+        "Carbon intensity", f"{g['intensity']:.0f} gCO₂/kWh", help="Grams of CO₂ per unit of electricity. Lower = cleaner."
+    )
+    cols[1].metric("From renewables", f"{g['renewable_share']:.0f}%", help="Share of generation from wind, solar, hydro.")
+    cols[2].metric("Hour ending", g["interval_end"][11:16] + " UTC")
+    rating = "🟢 clean" if g["intensity"] < 150 else ("🟡 moderate" if g["intensity"] < 300 else "🔴 dirty")
+    st.caption(f"Right now the grid is **{rating}**.")
+    c1, c2 = st.columns([3, 2])
+    with c1:
+        st.subheader("Carbon intensity, past 7 days")
+        st.caption("How clean the electricity has been, hour by hour. Dips are the good times to use power.")
+        params = {"hours": 168}
+        if g["source"] == "Historical replay":
+            params["end"] = g["interval_end"]
+        frame = pd.DataFrame(api("/grid/history", params))
+        chart(px.line(frame, x="start", y="intensity", labels={"start": "UTC", "intensity": "gCO₂/kWh"}))
+    with c2:
+        st.subheader("Where the power comes from")
+        st.caption("Share of each fuel type in the current generation mix.")
+        df = pd.DataFrame(g["mix"].items(), columns=["Fuel", "Share (%)"]).sort_values("Share (%)")
+        chart(px.bar(df, x="Share (%)", y="Fuel", orientation="h"))
+    with st.expander("📑 Compare with official national observations"):
+        if st.button("Fetch official current reading"):
+            official = api("/grid/official", {"kind": "current"}, optional=True)
+            if official is not None:
+                st.json(official)
+
+# ---------------------------------------------------------------- Model insights
+elif area == "lab":
     m = api("/metrics")
     part = st.selectbox(
-        "Analysis",
+        "What would you like to look at?",
         ["Model comparisons", "24-hour forecasts", "PCA and clusters", "Association rules", "Scheduling backtest"],
     )
     if part == "Model comparisons":
+        st.caption("How our chosen models score against simple baselines, on data they were never trained on.")
         task = st.radio("Task", ["classification", "regression"], horizontal=True)
         metric = "macro_f1" if task == "classification" else "mae"
         rows = [
@@ -154,21 +242,22 @@ elif area == "ML laboratory":
             if r["task"] == task
         ]
         st.caption(
-            "Macro F1 · higher is better" if task == "classification" else "MAE in gCO₂/kWh · lower is better"
+            "📈 Macro F1 — higher is better (1.0 is perfect)."
+            if task == "classification"
+            else "📉 MAE (average error in gCO₂/kWh) — lower is better."
         )
         st.dataframe(rows, hide_index=True)
-        st.subheader("Training history and generalization")
+        st.subheader("Does it generalise?")
+        st.caption("Training vs. validation error as the model sees more data. A small gap means it isn't overfitting.")
         chart(
             px.line(
                 pd.DataFrame(m["learning_curve"]), x="train_hours", y=["train_mae", "validation_mae"], markers=True
             )
         )
-        st.caption(
-            "Compare train and validation errors across sample sizes. Seasonal changes can also widen a gap."
-        )
         if task == "classification":
             chosen = api("/models")["selected"][task]
             r = next(r for r in m["experiments"] if r["algorithm"] == chosen and r["task"] == task)
+            st.caption("Per-class scores, then a confusion matrix (observed vs. predicted) for Low / Medium / High.")
             st.dataframe(pd.DataFrame(r["test"]["per_class"]).T)
             chart(
                 px.imshow(
@@ -180,32 +269,41 @@ elif area == "ML laboratory":
                 )
             )
         else:
+            st.caption("Which inputs matter most: how much the error grows when each feature is shuffled.")
             st.dataframe(
-                pd.Series(m["feature_importance"], name="Increase in test MAE after permutation").sort_values(
+                pd.Series(m["feature_importance"], name="Increase in test error when removed").sort_values(
                     ascending=False
                 )
             )
     elif part == "24-hour forecasts":
+        st.caption("Forecast error at each hour ahead. Predicting 1 hour out is easier than 24 hours out.")
         rows = [
-            {"Model": r["algorithm"], "Horizon": i + 1, "MAE": h["mae"]}
+            {"Model": r["algorithm"], "Hours ahead": i + 1, "Error (MAE)": h["mae"]}
             for r in m["experiments"]
             if r["task"] == "forecast"
             for i, h in enumerate(r["horizons"])
         ]
-        chart(px.line(pd.DataFrame(rows), x="Horizon", y="MAE", color="Model"))
+        chart(px.line(pd.DataFrame(rows), x="Hours ahead", y="Error (MAE)", color="Model"))
     elif part == "PCA and clusters":
+        st.caption(
+            "Unsupervised views of the data: PCA squashes many features into 2 dimensions, and clustering "
+            "groups hours with similar grid conditions."
+        )
         p = api("/analytics/pca")
         c = api("/analytics/clusters")
         points = pd.DataFrame(p["sample"])
         points["cluster"] = points["cluster"].astype(str)
+        st.write("**Each dot is an hour**, coloured by the group it falls into:")
         chart(px.scatter(points, x="pc1", y="pc2", color="cluster", hover_data=["time"]))
+        st.write("**How much information the first few PCA components keep:**")
         chart(
             px.line(
                 x=list(range(1, len(p["cumulative"]) + 1)),
                 y=p["cumulative"],
-                labels={"x": "Components", "y": "Cumulative explained variance"},
+                labels={"x": "Number of components", "y": "Share of information kept"},
             )
         )
+        st.write("**The groups the model found:**")
         st.dataframe(c["candidates"])
         st.dataframe(
             [
@@ -214,20 +312,46 @@ elif area == "ML laboratory":
             ]
         )
     elif part == "Association rules":
-        st.caption("Training and held-out associations. Lift measures co-occurrence.")
+        st.caption(
+            "Simple 'when X happens, Y usually happens too' patterns mined from the data. "
+            "Lift > 1 means the two occur together more often than by chance."
+        )
         st.dataframe(pd.json_normalize(api("/analytics/associations")["rules"]), hide_index=True)
     else:
-        st.caption("Held-out rolling origins · 12 kWh at 4 kW · actual intensity after scheduling")
+        st.caption(
+            "How good the scheduler's past decisions were, replayed over many historical days "
+            "(a 12 kWh job at 4 kW). 'Regret' is how much extra CO₂ it caused vs. the perfect choice."
+        )
         st.json(m["scheduling"])
+
+# ---------------------------------------------------------------- System health
 else:
-    st.title("MLOps monitoring")
     m = api("/monitoring", {"mode": mode})
-    st.metric("Accepted version", m["release"]["version"])
-    st.caption("Trained " + m["release"]["trained_at"])
+    c1, c2 = st.columns(2)
+    c1.metric("Model in use", m["release"]["version"])
+    c2.metric("Last trained", m["release"]["trained_at"][:16].replace("T", " ") + " UTC")
+
+    gates = m["release"]["checks"]
+    if gates and all(gates.values()):
+        st.success(f"🟢 All {len(gates)} release safety checks passed for the model in use.")
+    else:
+        st.error("🔴 Some release checks did not pass.")
+
     st.subheader("Data quality")
+    st.caption("Basic sanity checks on the raw data the model was trained on. Zeros/low numbers are good.")
     st.dataframe(pd.DataFrame([m["quality"]]), hide_index=True)
-    st.subheader("Distribution drift")
-    st.caption(m["drift_period"] + " · PSI alert ≥ 0.25")
+
+    st.subheader("Model drift")
+    alerts = [d for d in m["drift"] if d.get("alert")]
+    if alerts:
+        st.warning(
+            f"🟡 {len(alerts)} of {len(m['drift'])} features look different from training data "
+            f"({', '.join(d['feature'] for d in alerts)}). This is monitored and gated before any model goes live."
+        )
+    else:
+        st.success("🟢 Recent data looks like the data the model was trained on.")
+    st.caption(m["drift_period"] + " · a feature is flagged when its PSI score is 0.25 or higher.")
     st.dataframe(m["drift"], hide_index=True)
-    st.subheader("Workflow and automated checks")
-    st.json({"workflow": m["workflow"], "tests": m["tests"], "release_gates": m["release"]["checks"]})
+
+    with st.expander("Last training run & automated checks (technical)"):
+        st.json({"workflow": m["workflow"], "tests": m["tests"], "release_gates": gates})
