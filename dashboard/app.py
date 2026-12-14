@@ -228,6 +228,11 @@ elif area == "overview":
 # ---------------------------------------------------------------- Model insights
 elif area == "lab":
     m = api("/metrics")
+    st.info(
+        "This page opens up the machine-learning side of GridShift. Pick a view from the dropdown. "
+        "Unless a view says otherwise, every score here is measured on a **test set the model never saw "
+        "while training**, so it reflects real-world performance rather than memorising the answers."
+    )
     part = st.selectbox(
         "What would you like to look at?",
         [
@@ -275,7 +280,11 @@ elif area == "lab":
                 st.subheader("Scheduler performance across the test year")
                 st.caption(
                     "Representative 2–4 hour jobs in 7h and 24h windows on every test day, vs. running immediately "
-                    "and vs. the perfect (oracle) choice."
+                    "and vs. the perfect (oracle) choice. Column meanings: **Jobs** = how many job scenarios were "
+                    "replayed that season; **Avg CO₂ saved** = grams saved versus starting straight away (higher is "
+                    "better); **Avg regret vs oracle** = grams more than the perfect-hindsight slot would have used "
+                    "(0 = it found the best slot every time, lower is better); **Worse than immediate** = the number "
+                    "of jobs where waiting actually turned out worse than just running now."
                 )
                 st.dataframe(
                     [
@@ -292,7 +301,17 @@ elif area == "lab":
                     hide_index=True,
                 )
     elif part == "Model comparisons":
-        st.caption("How our chosen models score against simple baselines, on data they were never trained on.")
+        st.markdown(
+            "**What this shows.** Each row is one model attempting the same task. We always include a few "
+            "deliberately dumb **baselines** (for example *always guess the most common band*, or *assume next "
+            "hour equals this hour*) — a model earns its place only by beating them. The three number columns are "
+            "the score on the **training**, **validation** and **test** sets:"
+        )
+        st.markdown(
+            "- **Training** — data the model learned from (a high score here alone proves nothing).\n"
+            "- **Validation** — held-out data used to *pick* the winning model.\n"
+            "- **Test** — data untouched until the very end; **this is the honest score.**"
+        )
         task = st.radio("Task", ["classification", "regression"], horizontal=True)
         metric = "macro_f1" if task == "classification" else "mae"
         rows = [
@@ -301,13 +320,19 @@ elif area == "lab":
             if r["task"] == task
         ]
         st.caption(
-            "📈 Macro F1 — higher is better (1.0 is perfect)."
+            "📈 **Macro F1** grades how well each carbon band (Low / Medium / High) is identified, averaged across "
+            "the three. It runs 0 to 1 — higher is better, 1.0 is perfect."
             if task == "classification"
-            else "📉 MAE (average error in gCO₂/kWh) — lower is better."
+            else "📉 **MAE** (mean absolute error) is how far off the prediction is on average, in gCO₂/kWh. "
+            "Lower is better; 0 would be flawless."
         )
         st.dataframe(rows, hide_index=True)
         st.subheader("Does it generalise?")
-        st.caption("Training vs. validation error as the model sees more data. A small gap means it isn't overfitting.")
+        st.caption(
+            "As the model is given more training data (x-axis), this tracks its error on data it trained on vs. "
+            "held-out validation data. Both lines falling and staying close together means it's learning the real "
+            "pattern; a wide gap between them would be a warning sign of overfitting (memorising the training data)."
+        )
         chart(
             px.line(
                 pd.DataFrame(m["learning_curve"]), x="train_hours", y=["train_mae", "validation_mae"], markers=True
@@ -316,8 +341,17 @@ elif area == "lab":
         if task == "classification":
             chosen = api("/models")["selected"][task]
             r = next(r for r in m["experiments"] if r["algorithm"] == chosen and r["task"] == task)
-            st.caption("Per-class scores, then a confusion matrix (observed vs. predicted) for Low / Medium / High.")
+            st.caption(
+                "**Per-class scores** break accuracy down for each carbon band on its own. *Precision* = when the "
+                "model says a band, how often it's right; *recall* = of the hours that truly were that band, how many "
+                "it caught; *f1* combines the two. The *support* column is how many test hours were actually in each band."
+            )
             st.dataframe(pd.DataFrame(r["test"]["per_class"]).T)
+            st.caption(
+                "The **confusion matrix** counts predictions: each row is what actually happened, each column is what "
+                "the model guessed. The diagonal (top-left → bottom-right) is correct calls; every off-diagonal cell is "
+                "a mistake (e.g. the model said Medium when it was really High)."
+            )
             chart(
                 px.imshow(
                     r["test"]["confusion"],
@@ -328,14 +362,23 @@ elif area == "lab":
                 )
             )
         else:
-            st.caption("Which inputs matter most: how much the error grows when each feature is shuffled.")
+            st.caption(
+                "**Feature importance.** We shuffle each input one at a time and measure how much the test error grows "
+                "as a result — the bigger the jump, the more the model leans on that feature. The top of the list is "
+                "what the predictions depend on most."
+            )
             st.dataframe(
                 pd.Series(m["feature_importance"], name="Increase in test error when removed").sort_values(
                     ascending=False
                 )
             )
     elif part == "24-hour forecasts":
-        st.caption("Forecast error at each hour ahead. Predicting 1 hour out is easier than 24 hours out.")
+        st.caption(
+            "Each line is one forecasting model. The x-axis is how far ahead it is predicting (1 to 24 hours from "
+            "now) and the y-axis is its error (MAE, in gCO₂/kWh). Lines climb to the right because forecasting gets "
+            "harder the further out you go — one hour ahead is easy, a full day ahead is much harder. The lowest "
+            "line is the strongest model."
+        )
         rows = [
             {"Model": r["algorithm"], "Hours ahead": i + 1, "Error (MAE)": h["mae"]}
             for r in m["experiments"]
@@ -345,16 +388,26 @@ elif area == "lab":
         chart(px.line(pd.DataFrame(rows), x="Hours ahead", y="Error (MAE)", color="Model"))
     elif part == "PCA and clusters":
         st.caption(
-            "Unsupervised views of the data: PCA squashes many features into 2 dimensions, and clustering "
-            "groups hours with similar grid conditions."
+            "Two 'unsupervised' views — they find structure in the data without being told any answers. **PCA** "
+            "(Principal Component Analysis) squeezes all the grid features down to a handful of combined axes so the "
+            "data can be plotted and compressed. **Clustering** then groups hours that had similar grid conditions."
         )
         p = api("/analytics/pca")
         c = api("/analytics/clusters")
         points = pd.DataFrame(p["sample"])
         points["cluster"] = points["cluster"].astype(str)
-        st.write("**Each dot is an hour**, coloured by the group it falls into:")
+        st.write("**Each dot is one hour**, placed by its two main PCA axes and coloured by the cluster it was put in:")
+        st.caption(
+            "Dots sitting close together had similar grid conditions. Clear colour groupings mean the clustering "
+            "found genuinely distinct types of hour (e.g. windy-and-clean vs. still-and-dirty)."
+        )
         chart(px.scatter(points, x="pc1", y="pc2", color="cluster", hover_data=["time"]))
-        st.write("**How much information the first few PCA components keep:**")
+        st.write("**How much of the data's variation the first few PCA components capture (running total):**")
+        st.caption(
+            "Each component captures some of the variation in the data; this is the cumulative share. If the first "
+            "3 components reach ~0.9, those 3 numbers alone preserve about 90% of the information in all the features "
+            "— that's the dimensionality reduction paying off."
+        )
         chart(
             px.line(
                 x=list(range(1, len(p["cumulative"]) + 1)),
@@ -362,8 +415,17 @@ elif area == "lab":
                 labels={"x": "Number of components", "y": "Share of information kept"},
             )
         )
-        st.write("**The groups the model found:**")
+        st.write("**Choosing how many clusters:**")
+        st.caption(
+            "We tried several values of k (number of clusters) and scored each with a *silhouette* score — higher "
+            "means tidier, better-separated groups. The best-scoring k was chosen automatically."
+        )
         st.dataframe(c["candidates"])
+        st.write("**The groups it settled on:**")
+        st.caption(
+            "Each row is a cluster: how many **Hours** fell into it, its average **Mean carbon**, and the 'centroid' "
+            "columns — the typical value of each feature for that group (its fingerprint)."
+        )
         st.dataframe(
             [
                 {"Cluster": r["cluster"], "Hours": r["hours"], "Mean carbon": r["mean_carbon"], **r["centroid"]}
@@ -372,35 +434,71 @@ elif area == "lab":
         )
     elif part == "Association rules":
         st.caption(
-            "Simple 'when X happens, Y usually happens too' patterns mined from the data. "
-            "Lift > 1 means the two occur together more often than by chance."
+            "Market-basket style patterns mined from the data: *when the **antecedent** condition holds, the "
+            "**consequent** usually holds too*. The columns: **support** = how often that combination shows up at "
+            "all; **confidence** = when the antecedent is true, how often the consequent follows; **lift** = how much "
+            "more often they co-occur than if they were unrelated — **lift > 1 signals a real association**, and the "
+            "higher it is, the stronger the link."
         )
         st.dataframe(pd.json_normalize(api("/analytics/associations")["rules"]), hide_index=True)
     else:
         st.caption(
-            "How good the scheduler's past decisions were, replayed over many historical days "
-            "(a 12 kWh job at 4 kW). 'Regret' is how much extra CO₂ it caused vs. the perfect choice."
+            "The scheduler's past decisions replayed over many historical days (a 12 kWh job at 4 kW), to check it "
+            "actually makes good calls. Key fields: **regret** is the extra gCO₂ it caused versus the perfect "
+            "hindsight slot (0 = it nailed the best time), and the emissions figures compare its choice against simply "
+            "running immediately. Lower regret and bigger savings are better."
         )
         st.json(m["scheduling"])
 
 # ---------------------------------------------------------------- System health
 else:
     m = api("/monitoring", {"mode": mode})
+    st.info(
+        "An operations check on the live system: which model is serving right now, whether it passed its safety "
+        "gates, whether the data underneath it is clean, and whether recent grid conditions still look like what "
+        "the model was trained on. Green everywhere means it's safe to trust."
+    )
     c1, c2 = st.columns(2)
-    c1.metric("Model in use", m["release"]["version"])
-    c2.metric("Last trained", m["release"]["trained_at"][:16].replace("T", " ") + " UTC")
+    c1.metric(
+        "Model in use",
+        m["release"]["version"],
+        help="The version currently serving predictions. The name is the training timestamp plus a short unique id; "
+        "a new one appears automatically after each daily retrain.",
+    )
+    c2.metric(
+        "Last trained",
+        m["release"]["trained_at"][:16].replace("T", " ") + " UTC",
+        help="When this model was built. It should be recent — the system retrains daily on the newest grid data.",
+    )
 
     gates = m["release"]["checks"]
     if gates and all(gates.values()):
         st.success(f"🟢 All {len(gates)} release safety checks passed for the model in use.")
     else:
         st.error("🔴 Some release checks did not pass.")
+    st.caption(
+        "Before a freshly trained model is allowed to go live it must pass **every** automatic release gate — for "
+        "example: it beats the simple baselines, it doesn't score worse than the model it would replace, it shows no "
+        "sign of data leakage, and its input data isn't drifting. If any single gate fails, the new model is rejected "
+        "and the previous one keeps serving. So a green result here means the live model cleared all of them."
+    )
 
     st.subheader("Data quality")
-    st.caption("Basic sanity checks on the raw data the model was trained on. Zeros/low numbers are good.")
+    st.caption(
+        "An automatic audit of the raw NESO readings this model was trained on. Each number is a count of rows that "
+        "had a particular problem — duplicates, missing hours, values outside sensible ranges — and were cleaned out "
+        "or quarantined before training. **Zeros or small numbers are good**; a sudden spike would hint the data "
+        "source changed and is worth investigating."
+    )
     st.dataframe(pd.DataFrame([m["quality"]]), hide_index=True)
 
     st.subheader("Model drift")
+    st.caption(
+        "'Drift' means recent grid behaviour has moved away from the data the model learned from — the further it "
+        "drifts, the less reliable the predictions become. We measure it for each input feature using a **PSI** "
+        "(Population Stability Index) score: roughly, how different the recent distribution is from the training one. "
+        "A feature is flagged once its PSI reaches 0.25."
+    )
     alerts = [d for d in m["drift"] if d.get("alert")]
     if alerts:
         st.warning(
@@ -409,7 +507,10 @@ else:
         )
     else:
         st.success("🟢 Recent data looks like the data the model was trained on.")
-    st.caption(m["drift_period"] + " · a feature is flagged when its PSI score is 0.25 or higher.")
+    st.caption(
+        m["drift_period"] + ". Each row below is one input feature with its PSI score; the **alert** column is true "
+        "only when that feature crossed the 0.25 threshold."
+    )
     st.dataframe(m["drift"], hide_index=True)
 
     with st.expander("Last training run & automated checks (technical)"):
