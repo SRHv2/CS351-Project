@@ -45,7 +45,7 @@
   "invalid_source_timestamps": 0,
   "period": [
     "2023-01-01T00:00:00+00:00",
-    "2026-12-14T14:00:00+00:00"
+    "2026-12-14T15:00:00+00:00"
   ],
   "period_rows": 69291,
   "period_coverage": [
@@ -461,15 +461,17 @@
   "interval_seconds": {
     "1800": 69290
   },
-  "hour_slots": 34646,
+  "hour_slots": 34647,
   "duplicate_excess": 0,
   "duplicate_timestamps": [],
   "off_grid_rows": 0,
-  "missing_half_hours": 1,
+  "missing_half_hours": 3,
   "missing_intervals": [
-    "2026-12-14T13:30:00+00:00"
+    "2026-12-14T13:30:00+00:00",
+    "2026-12-14T14:00:00+00:00",
+    "2026-12-14T14:30:00+00:00"
   ],
-  "incomplete_feature_hours": 1,
+  "incomplete_feature_hours": 2,
   "usable_target_hours": 34645,
   "correlation_columns": [
     "GAS",

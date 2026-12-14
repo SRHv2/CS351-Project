@@ -230,9 +230,68 @@ elif area == "lab":
     m = api("/metrics")
     part = st.selectbox(
         "What would you like to look at?",
-        ["Model comparisons", "24-hour forecasts", "PCA and clusters", "Association rules", "Scheduling backtest"],
+        [
+            "Model comparisons",
+            "Walk-forward (test year)",
+            "24-hour forecasts",
+            "PCA and clusters",
+            "Association rules",
+            "Scheduling backtest",
+        ],
     )
-    if part == "Model comparisons":
+    if part == "Walk-forward (test year)":
+        wf = m.get("walk_forward")
+        if not wf or "classification" not in wf:
+            st.info(
+                "No walk-forward results in this model version yet. They appear after the next "
+                "training run (the daily job, or `python -m src.pipeline`)."
+            )
+        else:
+            st.caption(
+                f"We replay the whole final test year ({wf.get('test_days', '?')} days), refitting the "
+                "chosen models each day on only the data available up to that day, then scoring what they "
+                "predicted. Broken down by season because the GB grid behaves very differently in winter vs summer."
+            )
+            seasons = [s for s in ("overall", "winter", "summer") if s in wf.get("regression", {})]
+            rows = []
+            for s in seasons:
+                rows.append(
+                    {
+                        "Season": s.title(),
+                        "Classification macro-F1": round(wf["classification"].get(s, {}).get("macro_f1", float("nan")), 3),
+                        "Next-hour MAE": round(wf["regression"].get(s, {}).get("mae", float("nan")), 2),
+                        "24h forecast MAE": round(wf["forecast"].get(s, {}).get("mae", float("nan")), 2),
+                    }
+                )
+            st.dataframe(rows, hide_index=True)
+            st.caption("MAE is the average error in gCO₂/kWh (lower is better); macro-F1 is 0–1 (higher is better).")
+            if wf.get("forecast_by_horizon"):
+                st.subheader("Forecast error by how far ahead")
+                hz = pd.DataFrame(
+                    {"Hours ahead": range(1, len(wf["forecast_by_horizon"]) + 1), "MAE": wf["forecast_by_horizon"]}
+                )
+                chart(px.line(hz, x="Hours ahead", y="MAE", markers=True))
+            if wf.get("scheduler"):
+                st.subheader("Scheduler performance across the test year")
+                st.caption(
+                    "Representative 2–4 hour jobs in 7h and 24h windows on every test day, vs. running immediately "
+                    "and vs. the perfect (oracle) choice."
+                )
+                st.dataframe(
+                    [
+                        {
+                            "Season": s.title(),
+                            "Jobs": wf["scheduler"][s]["jobs"],
+                            "Avg CO₂ saved (g)": round(wf["scheduler"][s]["mean_savings_g"], 1),
+                            "Avg regret vs oracle (g)": round(wf["scheduler"][s]["mean_regret_g"], 1),
+                            "Worse than immediate": wf["scheduler"][s]["worse_than_immediate"],
+                        }
+                        for s in seasons
+                        if s in wf["scheduler"]
+                    ],
+                    hide_index=True,
+                )
+    elif part == "Model comparisons":
         st.caption("How our chosen models score against simple baselines, on data they were never trained on.")
         task = st.radio("Task", ["classification", "regression"], horizontal=True)
         metric = "macro_f1" if task == "classification" else "mae"

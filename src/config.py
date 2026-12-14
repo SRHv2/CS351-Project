@@ -24,7 +24,7 @@ def _epoch(text):
 # defaults to the current whole hour, so each scheduled retrain advances the windows and
 # pulls in the newest NESO observations automatically. Any bound can be pinned with an
 # environment variable for a reproducible one-off run or for tests.
-TEST_DAYS = int(os.environ.get("GRIDSHIFT_TEST_DAYS", "180"))
+TEST_DAYS = int(os.environ.get("GRIDSHIFT_TEST_DAYS", "365"))
 VALID_DAYS = int(os.environ.get("GRIDSHIFT_VALID_DAYS", "180"))
 START = _epoch(os.environ.get("GRIDSHIFT_START", "2023-01-01"))
 END = int(os.environ.get("GRIDSHIFT_END", str(int(datetime.now(timezone.utc).timestamp()) // 3600 * 3600)))

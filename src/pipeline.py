@@ -13,6 +13,7 @@ from .features import PERIODS, samples
 from .learning import evaluate, fit_models, output
 from .registry import accepted, atomic_json, gates, promote, validate_candidate
 from .reporting import charts, table
+from .walkforward import walk_forward
 
 
 def preprocess(parsed):
@@ -92,6 +93,12 @@ def write_version(parsed, datasets, evaluated, analysis, checks, root=REGISTRY):
             for task, d in zip(("one_hour", "forecast"), datasets, strict=True)
         },
     )
+    try:
+        # Additive rolling-origin evaluation over the whole test year (daily refit of the
+        # selected models, winter/summer breakdowns). Never block a release on it.
+        metrics["walk_forward"] = walk_forward(hours, data, bundle)
+    except (ValueError, KeyError, IndexError) as exc:
+        metrics["walk_forward"] = {"error": type(exc).__name__ + ": " + str(exc)}
     for name, obj in [("models", bundle), ("metrics", metrics), ("analytics", analysis), ("audit", audit)]:
         dump(folder / (name + ".json"), obj)
     np.savez_compressed(folder / "history.npz", hours=hours, data=data)

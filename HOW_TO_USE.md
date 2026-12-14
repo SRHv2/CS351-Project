@@ -86,6 +86,9 @@ intensity over the past 7 days, and the generation mix (gas, wind, nuclear…).
 The "show the data science" page. A dropdown picks what to look at:
 - **Model comparisons** — how each model scored vs simple baselines (pick
   classification or regression).
+- **Walk-forward (test year)** — the rigorous test: it replays the whole final
+  year day-by-day, refitting as it goes, and reports accuracy overall and split
+  by winter/summer, plus how well the scheduler did across the year.
 - **24-hour forecasts** — forecast accuracy by how far ahead it predicts.
 - **PCA and clusters** — groups of similar grid conditions (dimensionality
   reduction + clustering).
