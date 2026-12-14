@@ -70,7 +70,7 @@ def training_flow(path: str = str(RAW), refresh: bool = False):
         candidates = train(*ds)
         results = evaluate(*ds, candidates)
         analysis = explore(prepared, candidates[2])
-        checks = check(results, ds, parsed[2])
+        checks = check(results, ds, parsed[2], analysis)
         candidate = version(parsed, ds, results, analysis, checks)
         name = release(reports(parsed, results, analysis, candidate))
     except Exception as exc:

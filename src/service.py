@@ -254,17 +254,19 @@ class Service:
             return json.loads(path.read_text(encoding="utf8")) if path.exists() else {"state": "unavailable"}
 
         rows = self.analytics["drift"]
-        period = "Final 168 hours of the historical dataset versus training"
+        period = "Held-out test window versus the matching season of training"
         if mode == "live":
-            from .evaluation import drift
+            from .evaluation import drift, seasonal_reference
             from .config import VALID
 
             try:
                 h, d = self.cached("history", live.recent_observations)
                 if len(h) < 168 or int(time()) - int(h[-1] + 3600) > 3600 or not np.isfinite(d[-1]).all():
                     raise ValueError("Recent observations are stale or incomplete")
-                rows = drift(self.d[self.h < VALID], d[-168:], FIELDS)
-                period = f"NESO observations through {iso(h[-1] + 3600)} versus training"
+                train = self.h < VALID
+                reference = train & seasonal_reference(self.h, h[-168:])
+                rows = drift(self.d[reference], d[-168:], FIELDS)
+                period = f"NESO observations through {iso(h[-1] + 3600)} versus the matching season of training"
             except (ValueError, OSError) as exc:
                 period += " (historical fallback: " + str(exc) + ")"
         return dict(

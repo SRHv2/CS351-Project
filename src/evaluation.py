@@ -34,6 +34,20 @@ def class_scores(y, pred):
     )
 
 
+def _calendar_months(hours):
+    return np.asarray(hours).astype("datetime64[s]").astype("datetime64[M]").astype(int) % 12 + 1
+
+
+def seasonal_reference(reference_hours, recent_hours):
+    """Boolean mask over ``reference_hours`` keeping only the calendar months that the
+    recent window covers. Carbon intensity and the fuel mix swing hard with the seasons,
+    so comparing a December window against a full multi-year baseline flags drift on
+    almost every feature. Restricting the baseline to the same months isolates genuine
+    distribution change from the annual cycle."""
+    season = np.unique(_calendar_months(recent_hours))
+    return np.isin(_calendar_months(reference_hours), season)
+
+
 def drift(train, recent, names):
     """PSI with frozen train deciles, edge overflow bins, and a 0.5-count correction."""
     rows = []

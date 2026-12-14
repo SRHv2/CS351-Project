@@ -7,7 +7,7 @@ import uuid
 import numpy as np
 from .config import FIELDS, RAW, REGISTRY, REPORTS, ROOT, dump, iso, sha
 from .data import acquire, read_source
-from .evaluation import drift
+from .evaluation import drift, seasonal_reference
 from .exploration import association, explore
 from .features import PERIODS, samples
 from .learning import evaluate, fit_models, output
@@ -34,11 +34,26 @@ def analyses(prepared, cuts):
     hours, data = prepared
     result = explore(hours, data)
     result["associations"] = association(hours, data, cuts)
-    result["drift"] = drift(data[hours < PERIODS["validation"][0]], data[-168:], FIELDS)
+    # Compare the held-out test window against the same calendar months of the training
+    # window. Measuring drift against the matching season (rather than the whole training
+    # span) keeps the annual carbon/fuel-mix cycle from firing an alert on every feature.
+    train = hours < PERIODS["validation"][0]
+    recent = hours >= PERIODS["test"][0]
+    reference = train & seasonal_reference(hours, hours[recent])
+    result["drift"] = drift(data[reference], data[recent], FIELDS)
     return result
 
 
-def compute_checks(evaluated, datasets, audit, root=REGISTRY):
+def drift_gate(analysis):
+    """Block a release when distribution drift is widespread. ``drift`` already compares
+    like seasons, so a healthy dataset alerts on only a few features; tolerate up to a
+    third of them before refusing the release."""
+    rows = [r for r in analysis["drift"] if r.get("alert") is not None]
+    alerts = sum(1 for r in rows if r["alert"])
+    return bool(rows) and alerts <= len(rows) // 3
+
+
+def compute_checks(evaluated, datasets, audit, analysis, root=REGISTRY):
     bundle, logs, detail, _ = evaluated
     prior = None
     if (root / "active.json").exists():
@@ -54,6 +69,7 @@ def compute_checks(evaluated, datasets, audit, root=REGISTRY):
         finite=bool(np.isfinite(forecast).all()),
         probabilities=bool(np.allclose(pr.sum(1), 1)),
         scheduler=all(r["regret_g"] >= -1e-8 for r in detail["backtests"]),
+        drift_stable=drift_gate(analysis),
     )
     return checks
 
@@ -167,7 +183,7 @@ def run(path=RAW):
         trained = fit_models(*ds)
         evaluated = evaluate(*ds, trained)
         analysis = analyses(prepared, trained[2])
-        checks = compute_checks(evaluated, ds, parsed[2])
+        checks = compute_checks(evaluated, ds, parsed[2], analysis)
         release = write_version(parsed, ds, evaluated, analysis, checks)
         version = finish(report(parsed, evaluated, analysis, release))
         status("success", "local Python", version)
