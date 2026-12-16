@@ -6,6 +6,19 @@ GridShift estimates the hourly carbon intensity of Great Britain’s electricity
 
 **Start with [HANDOFF.md](HANDOFF.md)** for setup, the reproducible demo, and current verification evidence. [START_HERE.md](START_HERE.md) is the short entry point, and [HOW_TO_USE.md](HOW_TO_USE.md) is a plain-English guide to running and clicking through the app. The project is published on GitHub with CI, scheduled/triggered retraining and image publishing all passing; host deployment is the remaining step. The project includes a trained release and its report. The raw snapshot is optional for serving and needed for exact retraining.
 
+## Dashboard at a glance
+
+After following [START_HERE.md](START_HERE.md), open the dashboard at [localhost:8501](http://127.0.0.1:8501) and choose a page from the sidebar:
+
+| Page | What to explore |
+|---|---|
+| Schedule a job | Enter an electricity job and find a cleaner time to run it. |
+| Live grid | Explore grid carbon intensity and recent history. |
+| Model insights | Review model performance and the supporting analyses. |
+| System health | Inspect data quality, model drift and training status. |
+
+For a first walkthrough, keep **Data source → Demo data (recommended)** selected to use the saved real observations included with the project. Dashboard times are in **UTC**. See [HOW_TO_USE.md](HOW_TO_USE.md) for the full interface guide.
+
 ## Results from the included release
 
 Training ran on real observations with a fixed seed of 351. Model choice used validation scores. The final test period was July through December 2025.
