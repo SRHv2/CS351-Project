@@ -1,0 +1,60 @@
+{
+  "version": "20261226T091119Z-2e1fc0ef",
+  "trained_at": "2026-12-26T09:11:19.836229+00:00",
+  "dataset_sha256": "86cdb28bcf5fb91689bc8dc9eb165abc03f78719fb481a90197d3f7ce2922ba5",
+  "seed": 351,
+  "python": "3.11.18",
+  "numpy": "2.2.6",
+  "checks": {
+    "classification_baseline": true,
+    "regression_baseline": true,
+    "forecast_baseline": true,
+    "forecast_shape": true,
+    "finite": true,
+    "probabilities": true,
+    "scheduler": true,
+    "drift_stable": true
+  },
+  "selected": {
+    "classification": "Random forest",
+    "regression": "Ridge alpha=1",
+    "forecast": "Direct Ridge alpha=5"
+  },
+  "validation_scores": {
+    "classification": 0.9039025063581506,
+    "regression": 5.74865150064733,
+    "forecast": 26.982930381073807
+  },
+  "files": {
+    "analytics.json": "04ac16b79625bfd7c73b28488ab75f4fafa512395729d109c94498a0783b292b",
+    "analogs.npz": "b6930c8f76188a9967cc65d6af1045a64e3026097058f0c571b95921ec0372ce",
+    "models.json": "53a62d258b921ac9f5106a3d84ce3b307ce44e84211ddc1337a3e8d9dca8d032",
+    "backtest.csv": "51b90bfeea8414c27834120501c64a39ec543c4a513a641fd65b6bf3f774bf00",
+    "experiments.csv": "40a58691adfcaa337eaca95c5b7329aa66dfb9012423513042a8e5c98d43f751",
+    "history.npz": "2bd347817f0b9e206c9bc2c2708373deb8e11c3275e1d4b9798f57ef50fac64f",
+    "metrics.json": "d7b09123221aeda7d2e007afd204b2ad82037335fb4e23297adfacae576a0bab",
+    "audit.json": "aa9f7818aa831fd3d7be9b3b96b3b509dc34727966fd92807eb5d53fe86304e1",
+    "figures/hour_pattern.png": "f3d0b6c03453c02ba68e6b1532a49849f2a682c0b6249beed6e624f237f60914",
+    "figures/weekday_pattern.png": "0f85a0a2e7e6b163858ed42ab15acff1d19566698cf1166aafbf0950581166af",
+    "figures/missingness.png": "aa96ddcd9895ae73b062ddfe0af83a2879a995342da305af4c677c9388dc0057",
+    "figures/clusters_pca.png": "cf0e2b11484707472b7f6a34ed4af3ef5723edd0d8adea5d54404672f29090ca",
+    "figures/carbon_trend.png": "034a770567b20b174aed94ed1282b75cce13375e695e49168eaa2e3a2a61903d",
+    "figures/pca_variance.png": "7e0547f4ceb97e2f2eea6382eb3ce67d5e89c992e4e9821adeecfb8f37a0c85a",
+    "figures/validation_curve.png": "595c8b93ac2d83e89dd7a80bea392183638195920728508383c6e19e7fe04dfd",
+    "figures/residuals.png": "e25d1280188b8e31b1488ea8db1d15134f39385980d22e3747222cdfa1e05e54",
+    "figures/scheduling.png": "e35cfc3058d71b54190899e6597b40d60246e1e5867041c9ed974aadb65c602e",
+    "figures/month_pattern.png": "544b15229e2775fbea032819b9df13ec4e5ec31acc36960527a6d1e57bf0a01b",
+    "figures/forecast.png": "b4692bfb3293bfeacd387b73c5264ebbd44f0e531efbf086fd1fb8f1d85ad289",
+    "figures/regression.png": "2371218d58c0146af01d49e7de3a00fa6d9c8d8267d0cf5d6ee4f02af3816df0",
+    "figures/learning_curve.png": "7e41a38f4b6fd7dc42bd20bdd6f6ddc340f6a31adbf48e51f61cba57bd0910c5",
+    "figures/cluster_selection.png": "b63f1ed57af0c225b1013f4fe0f2cc451aa6e4783c04714072f7d78889b7b232",
+    "figures/share_distributions.png": "67d1c8bd4ffa63f525ad9d8a583187f40e983b069fd9740c3d0ae974312b7f07",
+    "figures/correlation.png": "625b0115ea676f95c2da52dd2e2abd1ce7a7df2bc2631cbc8f06c7ccaf1432fd",
+    "figures/gradient_descent.png": "362b0fdf4656a5750f096bcd375d279d58221d136c4cc907b41edcc0fc102251",
+    "figures/renewables.png": "4b67b2f057a376ba1f4a538010770eb9157d4cabfaeae7ef809ad81aa6a97bb5",
+    "figures/associations.png": "cdfcf389c954763515a72bacbb026be53e60019739eec9d8519c329f17ef0496",
+    "figures/horizon_error.png": "67c38e44f8e3abca60b479a13a20b3bb52bb462abc9ede4f1960d3ec021af6ef",
+    "figures/confusion_matrix.png": "3eb0b475b5859721f5fee236870e6e7ad24326230e835e57756142e792243aca",
+    "figures/carbon_distribution.png": "c2001fac6ef778ae4aab0dd48829eb28431144947e731940a5faa699d695d5c2"
+  }
+}
